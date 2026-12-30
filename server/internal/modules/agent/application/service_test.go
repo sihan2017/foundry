@@ -3,6 +3,8 @@ package application
 import (
 	"context"
 	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -269,5 +271,71 @@ func TestServicePermissionFilterAndConfirmGate(t *testing.T) {
 	}
 	if writeCalled != 1 || confirmed.Action.Status != domain.ActionApproved {
 		t.Fatalf("expected action executed once and approved")
+	}
+}
+
+func TestConfirmAction_ConcurrentExecutesOnce(t *testing.T) {
+	var runs atomic.Int32
+	reg := domain.NewToolRegistry()
+	reg.Register(domain.ToolDef{
+		Name:         "create_item",
+		Description:  "create",
+		RiskLevel:    domain.RiskConfirm,
+		RequiredPerm: "item:write",
+		ResourceType: "item",
+		Execute: func(_ context.Context, _ principal.Principal, _ map[string]any) (string, error) {
+			time.Sleep(30 * time.Millisecond)
+			runs.Add(1)
+			return "ok", nil
+		},
+	})
+	repo := &memModelRepo{
+		items: []domain.ModelProfile{{
+			ID: "m1", TenantID: "default", ProviderID: "p1", ProviderEnabled: true,
+			Code: "m1", Name: "M1", Provider: "openai",
+			Model: "gpt-4o-mini", APIKey: "k1", Enabled: true, IsDefault: true, SupportsTools: true,
+		}},
+	}
+	invoker := fakeInvoker{
+		fn: func(_ domain.ModelProfile, _ []domain.ChatMessage, _ []domain.ToolDef) (domain.ChatMessage, error) {
+			return domain.ChatMessage{
+				Role: domain.RoleAssistant,
+				ToolCalls: []domain.ToolInvocation{{
+					ID: "tc-1", Name: "create_item", Arguments: map[string]any{"name": "并发"},
+				}},
+			}, nil
+		},
+	}
+	svc := NewService(reg, repo, invoker, fakeAuthz{allowed: map[string]bool{"item:write": true}}, 5)
+	owner := principal.Principal{ID: "u-owner", TenantID: "default"}
+	res, err := svc.Chat(context.Background(), owner, ChatInput{Message: "执行"})
+	if err != nil || len(res.PendingActions) != 1 {
+		t.Fatalf("chat failed: %v", err)
+	}
+	actID := res.PendingActions[0].ID
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 2)
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := svc.ConfirmAction(context.Background(), owner, actID)
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+
+	successes, failures := 0, 0
+	for err := range errs {
+		if err == nil {
+			successes++
+		} else {
+			failures++
+		}
+	}
+	if runs.Load() != 1 || successes != 1 || failures != 1 {
+		t.Fatalf("expected exactly one execution, got runs=%d successes=%d failures=%d", runs.Load(), successes, failures)
 	}
 }

@@ -68,7 +68,7 @@ func TestOAuth2ConnectorSyncDemoStyle(t *testing.T) {
 		t.Fatalf("build connector: %v", err)
 	}
 
-	authURL, err := c.AuthCodeURL(context.Background(), "state-1", "http://localhost/cb")
+	authURL, err := c.AuthCodeURL(context.Background(), "state-1", "http://localhost/cb", "")
 	if err != nil {
 		t.Fatalf("auth code url: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestOAuth2ConnectorSyncDemoStyle(t *testing.T) {
 		t.Errorf("unexpected authorize url: %s", authURL)
 	}
 
-	info, err := c.Exchange(context.Background(), "auth-code", "http://localhost/cb")
+	info, err := c.Exchange(context.Background(), "auth-code", "http://localhost/cb", "")
 	if err != nil {
 		t.Fatalf("exchange: %v", err)
 	}
@@ -119,7 +119,7 @@ func TestOAuth2ConnectorBusinessEnvelopeRejected(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build connector: %v", err)
 	}
-	if _, err := c.Exchange(context.Background(), "code", "http://localhost/cb"); err == nil ||
+	if _, err := c.Exchange(context.Background(), "code", "http://localhost/cb", ""); err == nil ||
 		!strings.Contains(err.Error(), "business error") {
 		t.Fatalf("expected business envelope rejection, got %v", err)
 	}

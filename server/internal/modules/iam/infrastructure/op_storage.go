@@ -260,6 +260,18 @@ func (s *OPStorage) GetAuthRequestState(ctx context.Context, id string) (*AuthRe
 	return &st, nil
 }
 
+func (s *OPStorage) CompleteAuthRequest(ctx context.Context, authReqID, userID string, authTime time.Time, amr []string) error {
+	st, err := s.GetAuthRequestState(ctx, authReqID)
+	if err != nil {
+		return err
+	}
+	st.UserID = userID
+	st.AuthTime = authTime
+	st.AMR = amr
+	st.IsDone = true
+	return s.SaveAuthRequestState(ctx, st)
+}
+
 func (s *OPStorage) AuthRequestByID(ctx context.Context, id string) (op.AuthRequest, error) {
 	return s.GetAuthRequestState(ctx, id)
 }

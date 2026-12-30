@@ -169,10 +169,6 @@ func (s *AuthzService) CheckRoute(ctx context.Context, p principal.Principal, en
 	return s.authorizer.CheckWithGate(ctx, p, endpoint.Action, domain.ResourceRef{Type: endpoint.ResourceType, ID: id}, endpoint.Permission())
 }
 
-func (s *AuthzService) Filter(ctx context.Context, p principal.Principal, action, resourceType string) (domain.DataFilter, error) {
-	return s.authorizer.Filter(ctx, p, action, resourceType)
-}
-
 func (s *AuthzService) ListPermissions(ctx context.Context) ([]domain.PermissionDef, error) {
 	return s.registry.AllPermissions(), nil
 }
@@ -281,13 +277,17 @@ func (s *AuthzService) UpdateRole(ctx context.Context, in UpdateRoleInput) (*dom
 			}
 			role.Permissions = in.Permissions
 		}
-		return nil
-	})
-	if err == nil && s.bus != nil {
-		if evt, e := events.New("authz.role.updated", in.TenantID, map[string]string{"role_id": in.ID}); e == nil {
-			_ = s.bus.Publish(ctx, evt)
+		p, _ := principal.FromContext(ctx)
+		if p.TenantID == "" {
+			p.TenantID = in.TenantID
 		}
-	}
+		return s.RecordChange(txCtx, p, domain.AuditChange{
+			Action:       "authz.role.updated",
+			ResourceType: "authz.role",
+			ResourceID:   in.ID,
+			After:        map[string]any{"role_id": in.ID},
+		})
+	})
 	return role, err
 }
 

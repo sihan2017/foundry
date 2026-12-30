@@ -213,7 +213,6 @@ type DataFilter struct {
 // Authorizer is the single readable authorization port (replacing Casbin).
 type Authorizer interface {
 	Check(ctx context.Context, p principal.Principal, action string, res ResourceRef) (Decision, error)
-	Filter(ctx context.Context, p principal.Principal, action, resourceType string) (DataFilter, error)
 }
 
 // OrgHierarchyReader decouples authz from org module internals.

@@ -259,6 +259,65 @@ func (r *PgSessionRepository) UpdatePendingAction(ctx context.Context, act *doma
 		}).Error
 }
 
+func (r *PgSessionRepository) ClaimPendingAction(ctx context.Context, tenantID, actionID string) (bool, error) {
+	res := r.db.WithContext(ctx).
+		Model(&pendingActionRow{}).
+		Where("id = ? AND tenant_id = ? AND status = ?", actionID, tenantID, string(domain.ActionPending)).
+		Updates(map[string]any{
+			"status":     string(domain.ActionExecuting),
+			"updated_at": time.Now().UTC(),
+		})
+	return res.RowsAffected == 1, res.Error
+}
+
+func (r *PgSessionRepository) ClaimSessionRun(ctx context.Context, tenantID, sessionID string) (bool, error) {
+	res := r.db.WithContext(ctx).
+		Model(&sessionRow{}).
+		Where("id = ? AND tenant_id = ? AND status <> ?", sessionID, tenantID, "running").
+		Updates(map[string]any{
+			"status":     "running",
+			"last_error": "",
+			"updated_at": time.Now().UTC(),
+		})
+	return res.RowsAffected == 1, res.Error
+}
+
+func (r *PgSessionRepository) RecoverStaleRuns(ctx context.Context) (int64, error) {
+	now := time.Now().UTC()
+	var recovered int64
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		sessRes := tx.Model(&sessionRow{}).
+			Where("status = ?", "running").
+			Updates(map[string]any{
+				"status":     "failed",
+				"last_error": "interrupted by server restart",
+				"updated_at": now,
+			})
+		if sessRes.Error != nil {
+			return sessRes.Error
+		}
+		recovered = sessRes.RowsAffected
+		if err := tx.Model(&sessionMessageRow{}).
+			Where("status IN ?", []string{"running", "streaming"}).
+			Updates(map[string]any{
+				"status":     "error",
+				"updated_at": now,
+			}).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&pendingActionRow{}).
+			Where("status = ?", string(domain.ActionExecuting)).
+			Updates(map[string]any{
+				"status":     string(domain.ActionPending),
+				"updated_at": now,
+			}).Error; err != nil {
+			return err
+		}
+		return nil
+	})
+	return recovered, err
+}
+
 func (r *PgSessionRepository) ListPendingActionsBySession(ctx context.Context, tenantID, sessionID string) ([]domain.PendingAction, error) {
 	var rows []pendingActionRow
 	if err := r.db.WithContext(ctx).

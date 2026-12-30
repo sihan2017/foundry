@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 
-export interface PaginationProps {
+interface PaginationProps {
   page: number
   pageSize: number
   total: number
@@ -158,7 +158,7 @@ export function DataTableShell({
   )
 }
 
-export function DataTablePagination({
+function DataTablePagination({
   page,
   pageSize,
   total,

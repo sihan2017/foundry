@@ -6,8 +6,8 @@ Go (Gin) + React (shadcn-admin) 后台管理底座，基于 **DDD + 整洁架构
 
 ## 核心特性
 - **双部署模式一套代码**：
-  - `standalone`：前端 `go:embed` 内嵌进单个 Go 二进制，仅需 PostgreSQL（内存 Cache / PG KVStore / PG Advisory Lock / River PG 队列）。
-  - `distributed`：前后端分离 + Redis（Cache/KV/RateLimit/EventBus/Locker）+ APISIX 网关声明式配置。
+  - `standalone`：前端 `go:embed` 内嵌进单个 Go 二进制，仅需 PostgreSQL（PG KVStore / 内存 RateLimit / 内存 EventBus / River PG 队列）。
+  - `distributed`：前后端分离 + Redis（KV/RateLimit/EventBus）+ APISIX 网关声明式配置（含 `proxy-rewrite` 剥离伪造身份头）。
 - **统一账号与可读权限引擎（无 Casbin）**：内置 `super_admin`、`admin`、`user`；支持组织树数据范围、`RelationRule` 对象关系规则、通用 `Principal`（`user` / `service` / `agent` / `api_key` / `scoped_token` + 委托链交集）与可视化权限模拟器。
 - **双向身份认证**：内嵌 `zitadel/oidc/v3` OIDC OP（Discovery/JWKS/AuthCode+PKCE/ClientCredentials）+ 企业 SSO RP（OIDC/OAuth2）+ Token Exchange（签发 Agent / 短效令牌）+ 可复用 `pkg/authsdk`。
 - **集团组织同步 (OrgSync)**：基于 `HTTPSource` 拉取，拓扑排序建树，支持 Dry-Run 差异预览、删除比例熔断审批与 River 后台任务调度。
@@ -44,12 +44,29 @@ make db-up-full
 # 通过 APISIX 入口访问：http://localhost:9080
 ```
 
+## 生产落地检查清单
+
+1. `server.mode: release`（启动时强制校验敏感密钥与网关共享密钥）。
+2. `auth.op_crypto_secret` 与 `agent.secret_key` 均配置为独立的随机 32 字节密钥。
+3. `database.dsn` 指向托管 PostgreSQL 并启用 TLS；`server.cors_origins` 配置真实来源（留空将拒绝所有跨域）。
+4. 登录后立即修改 `admin` / `demo` 初始密码；不需要演示账号时从数据库中删除。
+5. `auth.dev_mock_upstream: false`；删除或保护 `/orgsync/mock-upstream`。
+6. 启用网关前设置 `gateway.shared_secret`；distributed 模式参考 `deploy/` 与 [部署物理视图](docs/architecture/04b-deployment-view.md)。
+7. 配置项均可用 `FDE_` 前缀环境变量覆盖（如 `FDE_DATABASE_DSN`、`FDE_MODE`、`FDE_KV_DRIVER`、`FDE_AGENT_SECRET_KEY`）。
+
 ## 文档索引
-- [架构与 DDD 分层规范](docs/01-architecture-and-ddd.md)
+- [4A 架构仓库（总入口）](docs/architecture/README.md)
+- [软件设计层（C4 / DDD / 整洁架构）](docs/architecture/06-software-design.md)
+- [架构设计图规范（SVG 蓝图标准）](docs/DIAGRAM_SPEC.md)
+- [SVG 架构与 UML 2.5 绘图技能](.agents/skills/svg-diagrams/SKILL.md)
+- [视觉设计系统（DESIGN.md）](DESIGN.md)
+- [组件库标准规范（COMPONENT_SPEC.md）](docs/COMPONENT_SPEC.md)
 - [认证与授权设计](docs/02-auth-and-authz.md)
 - [企业权限中心落地方案](docs/05-enterprise-authz-rollout.md)
 - [集团组织同步协议](docs/03-orgsync-protocol.md)
 - [二期动态模型设计](docs/04-dynamic-model-design.md)
+- [AI 受控工具清单](docs/AGENT_TOOLS.md)
+- [AI / 工程协作规范（AGENTS.md）](AGENTS.md)
 
 ## 参与贡献
 

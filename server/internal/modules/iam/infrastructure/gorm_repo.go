@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/zhoujian/go-react-admin/server/internal/modules/iam/domain"
+	"github.com/zhoujian/go-react-admin/server/internal/shared/secretbox"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/uow"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -117,12 +119,32 @@ type externalIdentityPO struct {
 
 func (externalIdentityPO) TableName() string { return "iam_external_identities" }
 
-type GormIAMRepo struct{ db *gorm.DB }
+const signingKeyEncPrefix = "enc:"
+
+type GormIAMRepo struct {
+	db  *gorm.DB
+	box *secretbox.Box
+}
 
 func NewGormIAMRepo(db *gorm.DB) *GormIAMRepo { return &GormIAMRepo{db: db} }
 
-func parseSigningKey(po signingKeyPO) (*domain.SigningKey, error) {
-	privBlock, _ := pem.Decode([]byte(po.PrivatePEM))
+func NewGormIAMRepoWithSecretBox(db *gorm.DB, box *secretbox.Box) *GormIAMRepo {
+	return &GormIAMRepo{db: db, box: box}
+}
+
+func parseSigningKey(po signingKeyPO, box *secretbox.Box) (*domain.SigningKey, error) {
+	privPEM := po.PrivatePEM
+	if strings.HasPrefix(privPEM, signingKeyEncPrefix) {
+		if box == nil {
+			return nil, errors.New("secretbox required to decrypt signing key")
+		}
+		var err error
+		privPEM, err = box.Decrypt(strings.TrimPrefix(privPEM, signingKeyEncPrefix))
+		if err != nil {
+			return nil, err
+		}
+	}
+	privBlock, _ := pem.Decode([]byte(privPEM))
 	if privBlock == nil {
 		return nil, errors.New("invalid private key PEM")
 	}
@@ -131,7 +153,7 @@ func parseSigningKey(po signingKeyPO) (*domain.SigningKey, error) {
 		return nil, err
 	}
 	return &domain.SigningKey{
-		ID: po.ID, Algorithm: po.Algorithm, PrivatePEM: po.PrivatePEM, PublicPEM: po.PublicPEM,
+		ID: po.ID, Algorithm: po.Algorithm, PrivatePEM: privPEM, PublicPEM: po.PublicPEM,
 		PrivateKey: priv, PublicKey: &priv.PublicKey, IsActive: po.IsActive, CreatedAt: po.CreatedAt,
 	}, nil
 }
@@ -145,7 +167,7 @@ func (r *GormIAMRepo) GetActiveSigningKey(ctx context.Context) (*domain.SigningK
 	if err != nil {
 		return nil, err
 	}
-	return parseSigningKey(po)
+	return parseSigningKey(po, r.box)
 }
 
 func (r *GormIAMRepo) ListSigningKeys(ctx context.Context) ([]domain.SigningKey, error) {
@@ -155,7 +177,7 @@ func (r *GormIAMRepo) ListSigningKeys(ctx context.Context) ([]domain.SigningKey,
 	}
 	out := make([]domain.SigningKey, 0, len(rows))
 	for _, row := range rows {
-		k, err := parseSigningKey(row)
+		k, err := parseSigningKey(row, r.box)
 		if err != nil {
 			return nil, err
 		}
@@ -165,10 +187,24 @@ func (r *GormIAMRepo) ListSigningKeys(ctx context.Context) ([]domain.SigningKey,
 }
 
 func (r *GormIAMRepo) SaveSigningKey(ctx context.Context, k *domain.SigningKey) error {
+	storedPEM := k.PrivatePEM
+	if r.box != nil && !strings.HasPrefix(storedPEM, signingKeyEncPrefix) {
+		enc, err := r.box.Encrypt(storedPEM)
+		if err != nil {
+			return err
+		}
+		storedPEM = signingKeyEncPrefix + enc
+	}
 	return uow.DBFromContext(ctx, r.db).Create(&signingKeyPO{
-		ID: k.ID, Algorithm: k.Algorithm, PrivatePEM: k.PrivatePEM, PublicPEM: k.PublicPEM,
+		ID: k.ID, Algorithm: k.Algorithm, PrivatePEM: storedPEM, PublicPEM: k.PublicPEM,
 		IsActive: k.IsActive, CreatedAt: k.CreatedAt,
 	}).Error
+}
+
+func (r *GormIAMRepo) DeactivateSigningKeys(ctx context.Context) error {
+	return uow.DBFromContext(ctx, r.db).Model(&signingKeyPO{}).
+		Where("is_active = ?", true).
+		Update("is_active", false).Error
 }
 
 func mustJSON(v any, fallback string) []byte {
@@ -303,6 +339,13 @@ func (r *GormIAMRepo) FindRefreshTokenByHash(ctx context.Context, hash string) (
 
 func (r *GormIAMRepo) RevokeRefreshToken(ctx context.Context, id string) error {
 	return uow.DBFromContext(ctx, r.db).Model(&refreshTokenPO{}).Where("id = ?", id).Update("revoked", true).Error
+}
+
+func (r *GormIAMRepo) ConsumeRefreshToken(ctx context.Context, id string) (bool, error) {
+	res := uow.DBFromContext(ctx, r.db).Model(&refreshTokenPO{}).
+		Where("id = ? AND revoked = ?", id, false).
+		Update("revoked", true)
+	return res.RowsAffected == 1, res.Error
 }
 
 func (r *GormIAMRepo) RevokeSessionRefreshTokens(ctx context.Context, tenantID, sessionID string) error {

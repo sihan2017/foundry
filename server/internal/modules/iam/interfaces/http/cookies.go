@@ -43,7 +43,7 @@ func (h *Handler) browserPrincipal(c *gin.Context) (principal.Principal, bool) {
 		return principal.Principal{}, false
 	}
 	p, err := h.svc.Verifier().VerifyToken(c.Request.Context(), raw)
-	if err != nil || p.Kind != principal.KindUser || p.SessionID == "" || h.svc.IsCredentialRevoked(c.Request.Context(), p.TokenID, p.SessionID) {
+	if err != nil || p.Kind != principal.KindUser || p.SessionID == "" || h.svc.IsCredentialRevoked(c.Request.Context(), p.EffectiveTenant(), p.TokenID, p.SessionID) {
 		return principal.Principal{}, false
 	}
 	return p, true

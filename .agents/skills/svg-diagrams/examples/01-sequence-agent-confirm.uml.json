@@ -1,0 +1,61 @@
+{
+  "type": "sequence",
+  "code": "UML-SEQ-01",
+  "title": "铸灵 AI 待确认动作并发认领（ConfirmAction CAS）时序图",
+  "subtitle": "覆盖权限校验、原子 CAS 认领（防双执行）、执行失败回滚 pending 与同事务外同步审计",
+  "refs": ["APP-07", "APP-08", "ENT-11", "ENT-12", "INT-12"],
+  "autonumber": true,
+  "participants": [
+    { "id": "admin", "label": "管理员", "sub": "web-admin", "kind": "actor", "tone": "sky" },
+    { "id": "http", "label": "AgentHandler", "sub": "interfaces/http", "kind": "boundary", "tone": "sky" },
+    { "id": "svc", "label": "agent.Service", "sub": "ConfirmAction", "kind": "control", "tone": "indigo" },
+    { "id": "db", "label": "PostgreSQL", "sub": "PgSessionRepo", "kind": "database", "tone": "emerald" },
+    { "id": "tool", "label": "ControlledTool", "sub": "Org / Meta", "kind": "entity", "tone": "amber" },
+    { "id": "audit", "label": "AuditRecorder", "sub": "APP-08", "kind": "entity", "tone": "slate" }
+  ],
+  "steps": [
+    { "msg": ["admin", "http"], "text": "POST /agent/actions/:id/confirm", "kind": "sync", "activate": true },
+    { "msg": ["http", "svc"], "text": "ConfirmAction(ctx, principal, actionID)", "kind": "sync", "activate": true },
+    { "msg": ["svc", "svc"], "text": "getOwnedAction + 内存校验 pending + canUseTool", "kind": "sync" },
+    { "msg": ["svc", "db"], "text": "ClaimPendingAction (CAS)", "kind": "sync", "activate": true },
+    {
+      "frag": "alt",
+      "cond": "claimed == false（并发竞争或已处理）",
+      "steps": [
+        { "msg": ["db", "svc"], "text": "0 rows affected", "kind": "return", "deactivate": true },
+        { "msg": ["svc", "http"], "text": "apperr.Conflict (409)", "kind": "return" },
+        { "msg": ["http", "admin"], "text": "409 Conflict：该操作已处理或正在执行", "kind": "return" }
+      ],
+      "else": [
+        {
+          "cond": "claimed == true（CAS 认领成功）",
+          "steps": [
+            { "msg": ["db", "svc"], "text": "1 row claimed (executing)", "kind": "return" },
+            { "msg": ["svc", "tool"], "text": "tool.Execute(ctx, principal, args)", "kind": "sync", "activate": true },
+            {
+              "frag": "alt",
+              "cond": "execErr != nil",
+              "steps": [
+                { "msg": ["tool", "svc"], "text": "return execErr", "kind": "return", "deactivate": true },
+                { "msg": ["svc", "db"], "text": "UpdatePendingAction(pending) 回滚", "kind": "sync" },
+                { "msg": ["svc", "http"], "text": "return execErr", "kind": "return" }
+              ],
+              "else": [
+                {
+                  "cond": "execErr == nil",
+                  "steps": [
+                    { "msg": ["tool", "svc"], "text": "return output", "kind": "return" },
+                    { "msg": ["svc", "db"], "text": "UpdatePendingAction(approved) + 清缓存", "kind": "sync" },
+                    { "msg": ["svc", "audit"], "text": "Record(agent:tool:confirm:<tool>, actionID)", "kind": "sync" },
+                    { "msg": ["svc", "http"], "text": "ActionResult (approved)", "kind": "return", "deactivate": true },
+                    { "msg": ["http", "admin"], "text": "200 response.OK", "kind": "return", "deactivate": true }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

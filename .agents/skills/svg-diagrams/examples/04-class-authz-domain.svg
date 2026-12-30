@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 760" width="1440" height="760">
+<defs>
+  <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#1e3a8a"/>
+    <stop offset="50%" stop-color="#4353ff"/>
+    <stop offset="100%" stop-color="#0e7490"/>
+  </linearGradient>
+  <linearGradient id="brick-navy" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1e40af"/>
+    <stop offset="100%" stop-color="#1e3a8a"/>
+  </linearGradient>
+  <filter id="card-shadow" x="-3%" y="-4%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1"/></marker>
+  <marker id="arrow-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1d4ed8"/></marker>
+  <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4353ff"/></marker>
+  <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0e7490"/></marker>
+  <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#047857"/></marker>
+  <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b45309"/></marker>
+  <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6d28d9"/></marker>
+  <marker id="u-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 1 L 11 6 L 0 11 z" fill="#334155"/></marker>
+  <marker id="u-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#334155" stroke-width="1.4"/></marker>
+  <marker id="u-tri" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 15 8 L 1 15 z" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+  <marker id="u-dia" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 6 L 10 1 L 19 6 L 10 11 z" fill="#334155"/></marker>
+  <marker id="u-odia" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 6 L 10 1 L 19 6 L 10 11 z" fill="#ffffff" stroke="#334155" stroke-width="1.2"/></marker>
+  <marker id="er-one" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 14 3 V 17 M 18 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-zero-one" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 18 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/><circle cx="9" cy="10" r="4" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+  <marker id="er-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-one-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18 M 8 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-zero-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18" stroke="#334155" stroke-width="1.3" fill="none"/><circle cx="6" cy="10" r="4" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+</defs>
+<rect x="0.0" y="0.0" width="1440.0" height="760.0" rx="0.0" fill="#f8fafc" />
+<rect x="0.0" y="0.0" width="1440.0" height="78.0" rx="0.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="0" y="0" width="1440" height="4" fill="url(#hdr-grad)" />
+<text x="28.0" y="36.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="21.5" font-weight="700" fill="#0f172a" text-anchor="start">权限引擎（authz）核心领域模型类图</text>
+<text x="28.0" y="60.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.8" font-weight="400" fill="#64748b" text-anchor="start">对应 server/internal/modules/authz/domain/{model,policy,authorizer}.go，体现端口反转与 AccessPlan 组合结构</text>
+<rect x="1291.2" y="27.0" width="120.8" height="24.0" rx="12.0" fill="#0f2557" stroke="#0f2557" stroke-width="1" />
+<text x="1351.6" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#ffffff" text-anchor="middle">编号: UML-CLS-01</text>
+<rect x="1189.8" y="27.0" width="93.4" height="24.0" rx="12.0" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1" />
+<text x="1236.5" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#334155" text-anchor="middle">方法: UML 2.5</text>
+<rect x="1097.8" y="27.0" width="84.0" height="24.0" rx="12.0" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+<text x="1139.8" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#4353ff" text-anchor="middle">视角: 类图</text>
+<text x="40.0" y="101.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="700" fill="#64748b" text-anchor="start">挂接</text>
+<rect x="68.0" y="89.0" width="43.4" height="17.0" rx="3.0" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+<text x="89.7" y="100.4" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.4" font-weight="600" fill="#4353ff" text-anchor="middle">APP-03</text>
+<rect x="117.4" y="89.0" width="43.4" height="17.0" rx="3.0" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+<text x="139.2" y="100.4" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.4" font-weight="600" fill="#4353ff" text-anchor="middle">ENT-07</text>
+<path d="M 422.5 223.5 L 332.5 223.5" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" stroke-dasharray="5,4" marker-end="url(#u-tri)" />
+<path d="M 677.5 223.5 L 765.0 223.5" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" stroke-dasharray="5,4" marker-end="url(#u-open)" />
+<path d="M 550.0 281.5 L 550.0 355.0" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" stroke-dasharray="5,4" marker-end="url(#u-open)" />
+<path d="M 332.5 421.0 L 422.5 421.0" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" marker-end="url(#u-open)" />
+<path d="M 677.5 421.0 L 765.0 421.0" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" marker-start="url(#u-dia)" />
+<path d="M 848.0 487.0 L 848.0 516.8 L 550.0 516.8 L 550.0 546.5" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" marker-start="url(#u-dia)" />
+<path d="M 932.0 487.0 L 932.0 520.8 L 890.0 520.8 L 890.0 554.5" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" marker-start="url(#u-dia)" />
+<path d="M 1230.0 479.0 L 1230.0 550.5" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" marker-start="url(#u-dia)" />
+<path d="M 1230.0 363.0 L 1230.0 279.5" stroke="#334155" stroke-width="1.35" fill="none" stroke-linejoin="round" stroke-dasharray="5,4" marker-end="url(#u-open)" />
+<rect x="87.5" y="175.5" width="245.0" height="96.0" rx="4.0" fill="#ffffff" stroke="#6d28d9" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="87.5" y="175.5" width="245.0" height="44.0" rx="4.0" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4" />
+<text x="210.0" y="190.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.4" font-weight="400" fill="#6d28d9" text-anchor="middle">«interface»</text>
+<text x="210.0" y="207.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">Authorizer</text>
+<text x="97.5" y="234.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">&lt;&lt;port&gt;&gt;</text>
+<line x1="87.5" y1="241.5" x2="332.5" y2="241.5" stroke="#ddd6fe" stroke-width="1.1"/>
+<text x="97.5" y="257.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ Check(ctx, p, act, res): Decision</text>
+<rect x="422.5" y="165.5" width="255.0" height="116.0" rx="4.0" fill="#ffffff" stroke="#4353ff" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="422.5" y="165.5" width="255.0" height="32.0" rx="4.0" fill="#eef2ff" stroke="#4353ff" stroke-width="1.4" />
+<text x="550.0" y="186.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">PipelineAuthorizer</text>
+<text x="432.5" y="212.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">- roleRepo: RoleRepository</text>
+<text x="432.5" y="228.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">- orgReader: OrgHierarchyReader</text>
+<line x1="422.5" y1="235.5" x2="677.5" y2="235.5" stroke="#c7d2fe" stroke-width="1.1"/>
+<text x="432.5" y="251.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ Check(ctx, p, act, res): Decision</text>
+<text x="432.5" y="267.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ EvaluatePlan(ctx, p, ep): AccessPlan</text>
+<rect x="765.0" y="167.5" width="250.0" height="112.0" rx="4.0" fill="#ffffff" stroke="#6d28d9" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="765.0" y="167.5" width="250.0" height="44.0" rx="4.0" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4" />
+<text x="890.0" y="182.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.4" font-weight="400" fill="#6d28d9" text-anchor="middle">«interface»</text>
+<text x="890.0" y="199.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">OrgHierarchyReader</text>
+<text x="775.0" y="226.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">&lt;&lt;output port&gt;&gt;</text>
+<line x1="765.0" y1="233.5" x2="1015.0" y2="233.5" stroke="#ddd6fe" stroke-width="1.1"/>
+<text x="775.0" y="249.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ ListSubtreeIDs(ctx, tid, oid)</text>
+<text x="775.0" y="265.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ IsOrgLeader(ctx, tid, uid, oid)</text>
+<rect x="1105.0" y="167.5" width="250.0" height="112.0" rx="4.0" fill="#ffffff" stroke="#6d28d9" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="1105.0" y="167.5" width="250.0" height="44.0" rx="4.0" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4" />
+<text x="1230.0" y="182.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.4" font-weight="400" fill="#6d28d9" text-anchor="middle">«interface»</text>
+<text x="1230.0" y="199.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">IdentityReader</text>
+<text x="1115.0" y="226.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">&lt;&lt;output port&gt;&gt;</text>
+<line x1="1105.0" y1="233.5" x2="1355.0" y2="233.5" stroke="#ddd6fe" stroke-width="1.1"/>
+<text x="1115.0" y="249.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ AuthorizationUser(ctx, tid, uid)</text>
+<text x="1115.0" y="265.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ AuthorizationOrg(ctx, tid, oid)</text>
+<rect x="87.5" y="347.0" width="245.0" height="148.0" rx="4.0" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="87.5" y="347.0" width="245.0" height="32.0" rx="4.0" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4" />
+<text x="210.0" y="368.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">RoleBinding</text>
+<text x="97.5" y="394.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ SubjectKind: principal.Kind</text>
+<text x="97.5" y="410.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ SubjectID: string</text>
+<text x="97.5" y="426.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ RoleID: string</text>
+<text x="97.5" y="442.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ ScopeOrgID: *string</text>
+<text x="97.5" y="458.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ IncludeChildren: bool</text>
+<line x1="87.5" y1="465.0" x2="332.5" y2="465.0" stroke="#bfdbfe" stroke-width="1.1"/>
+<text x="97.5" y="481.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ IsExpired(now): bool</text>
+<rect x="422.5" y="355.0" width="255.0" height="132.0" rx="4.0" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="422.5" y="355.0" width="255.0" height="32.0" rx="4.0" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4" />
+<text x="550.0" y="376.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">Role</text>
+<text x="432.5" y="402.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ ID / Code: string</text>
+<text x="432.5" y="418.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ IsBuiltin: bool</text>
+<text x="432.5" y="434.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ DataScope: DataScope</text>
+<text x="432.5" y="450.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Permissions: []string</text>
+<line x1="422.5" y1="457.0" x2="677.5" y2="457.0" stroke="#bfdbfe" stroke-width="1.1"/>
+<text x="432.5" y="473.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ IsImmutable(): bool</text>
+<rect x="765.0" y="355.0" width="250.0" height="132.0" rx="4.0" fill="#ffffff" stroke="#0e7490" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="765.0" y="355.0" width="250.0" height="32.0" rx="4.0" fill="#ecfeff" stroke="#0e7490" stroke-width="1.4" />
+<text x="890.0" y="376.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">RolePolicy</text>
+<text x="775.0" y="402.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Version: int64</text>
+<text x="775.0" y="418.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Permissions: []string</text>
+<text x="775.0" y="434.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ DataRules: []DataRule</text>
+<text x="775.0" y="450.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ FieldRules: []FieldRule</text>
+<line x1="765.0" y1="457.0" x2="1015.0" y2="457.0" stroke="#a5f3fc" stroke-width="1.1"/>
+<text x="775.0" y="473.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ EffectiveReadMode(f): ReadMode</text>
+<rect x="1105.0" y="363.0" width="250.0" height="116.0" rx="4.0" fill="#ffffff" stroke="#047857" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="1105.0" y="363.0" width="250.0" height="32.0" rx="4.0" fill="#ecfdf5" stroke="#047857" stroke-width="1.4" />
+<text x="1230.0" y="384.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">AccessPlan</text>
+<text x="1115.0" y="410.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Admitted: bool</text>
+<text x="1115.0" y="426.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Branches: []AccessBranch</text>
+<line x1="1105.0" y1="433.0" x2="1355.0" y2="433.0" stroke="#a7f3d0" stroke-width="1.1"/>
+<text x="1115.0" y="449.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ Allows(row: Record): bool</text>
+<text x="1115.0" y="465.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ AllowsTogether(src, dst): bool</text>
+<rect x="422.5" y="546.5" width="255.0" height="124.0" rx="4.0" fill="#ffffff" stroke="#b45309" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="422.5" y="546.5" width="255.0" height="32.0" rx="4.0" fill="#fefce8" stroke="#b45309" stroke-width="1.4" />
+<text x="550.0" y="567.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">DataRule</text>
+<text x="432.5" y="593.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ ResourceType: string</text>
+<text x="432.5" y="609.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Action: string</text>
+<text x="432.5" y="625.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Scope: DataScope</text>
+<text x="432.5" y="641.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ OrgIDs: []string</text>
+<line x1="422.5" y1="648.5" x2="677.5" y2="648.5" stroke="#fde68a" stroke-width="1.1"/>
+<rect x="765.0" y="554.5" width="250.0" height="108.0" rx="4.0" fill="#ffffff" stroke="#b45309" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="765.0" y="554.5" width="250.0" height="32.0" rx="4.0" fill="#fefce8" stroke="#b45309" stroke-width="1.4" />
+<text x="890.0" y="575.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">FieldRule</text>
+<text x="775.0" y="601.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Key: string</text>
+<text x="775.0" y="617.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ ReadMode: ReadMode</text>
+<text x="775.0" y="633.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ WriteActions: []string</text>
+<line x1="765.0" y1="640.5" x2="1015.0" y2="640.5" stroke="#fde68a" stroke-width="1.1"/>
+<rect x="1105.0" y="550.5" width="250.0" height="116.0" rx="4.0" fill="#ffffff" stroke="#047857" stroke-width="1.4" filter="url(#card-shadow)" />
+<rect x="1105.0" y="550.5" width="250.0" height="32.0" rx="4.0" fill="#ecfdf5" stroke="#047857" stroke-width="1.4" />
+<text x="1230.0" y="571.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="middle">AccessBranch</text>
+<text x="1115.0" y="597.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Clause: RowClause</text>
+<text x="1115.0" y="613.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ BindingIDs: []string</text>
+<text x="1115.0" y="629.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">+ Fields: map[string]FieldAccess</text>
+<line x1="1105.0" y1="636.5" x2="1355.0" y2="636.5" stroke="#a7f3d0" stroke-width="1.1"/>
+<text x="1115.0" y="652.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="400" fill="#0f172a" text-anchor="start">+ Clause.Possible(): bool</text>
+<rect x="344.5" y="214.0" width="65.9" height="19.0" rx="4.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+<text x="377.5" y="228.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="600" fill="#0f172a" text-anchor="middle">implements</text>
+<rect x="701.8" y="214.0" width="39.0" height="19.0" rx="4.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+<text x="721.2" y="228.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="600" fill="#0f172a" text-anchor="middle">uses</text>
+<rect x="518.5" y="308.8" width="62.9" height="19.0" rx="4.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+<text x="550.0" y="322.8" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="600" fill="#0f172a" text-anchor="middle">evaluates</text>
+<rect x="356.5" y="411.5" width="42.0" height="19.0" rx="4.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+<text x="377.5" y="425.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="600" fill="#0f172a" text-anchor="middle">binds</text>
+<text x="339.5" y="415.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">*</text>
+<text x="415.5" y="415.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="end">1</text>
+<rect x="698.8" y="411.5" width="44.9" height="19.0" rx="4.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+<text x="721.2" y="425.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="600" fill="#0f172a" text-anchor="middle">policy</text>
+<text x="684.5" y="415.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">1</text>
+<text x="758.0" y="415.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="end">1</text>
+<text x="855.0" y="502.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">1</text>
+<text x="557.0" y="539.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">*</text>
+<text x="939.0" y="502.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">1</text>
+<text x="897.0" y="547.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">*</text>
+<text x="1237.0" y="494.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">1</text>
+<text x="1237.0" y="543.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#334155" text-anchor="start">0..*</text>
+<rect x="1202.3" y="311.8" width="55.4" height="19.0" rx="4.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9" />
+<text x="1230.0" y="325.8" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="600" fill="#0f172a" text-anchor="middle">verifies</text>
+<rect x="0.0" y="718.0" width="1440.0" height="42.0" rx="0.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<text x="28.0" y="743.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="700" fill="#334155" text-anchor="start">图例：</text>
+<path d="M 68.0 739.0 H 100.0" stroke="#334155" stroke-width="1.3" fill="none" marker-end="url(#u-tri)" />
+<text x="107.0" y="743.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#334155" text-anchor="start">泛化</text>
+<path d="M 147.2 739.0 H 179.2" stroke="#334155" stroke-width="1.3" fill="none" stroke-dasharray="5,4" marker-end="url(#u-tri)" />
+<text x="186.2" y="743.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#334155" text-anchor="start">实现</text>
+<path d="M 226.4 739.0 H 258.4" stroke="#334155" stroke-width="1.3" fill="none" marker-start="url(#u-dia)" />
+<text x="265.4" y="743.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#334155" text-anchor="start">组合</text>
+<path d="M 305.6 739.0 H 337.6" stroke="#334155" stroke-width="1.3" fill="none" marker-start="url(#u-odia)" />
+<text x="344.6" y="743.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#334155" text-anchor="start">聚合</text>
+<path d="M 384.9 739.0 H 416.9" stroke="#334155" stroke-width="1.3" fill="none" marker-end="url(#u-open)" />
+<text x="423.9" y="743.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#334155" text-anchor="start">关联</text>
+<path d="M 464.1 739.0 H 496.1" stroke="#334155" stroke-width="1.3" fill="none" stroke-dasharray="5,4" marker-end="url(#u-open)" />
+<text x="503.1" y="743.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#334155" text-anchor="start">依赖</text>
+<text x="1412.0" y="743.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="end">make gen-uml-svgs · make check-uml-svgs</text>
+</svg>

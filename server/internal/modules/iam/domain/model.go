@@ -112,14 +112,15 @@ type ExternalUserInfo struct {
 // IdentityConnector is the RP adapter port for enterprise SSO (OIDC, WeCom, DingTalk, Feishu, etc.).
 type IdentityConnector interface {
 	Type() string
-	AuthCodeURL(ctx context.Context, state, redirectURI string) (string, error)
-	Exchange(ctx context.Context, code, redirectURI string) (*ExternalUserInfo, error)
+	AuthCodeURL(ctx context.Context, state, redirectURI, codeVerifier string) (string, error)
+	Exchange(ctx context.Context, code, redirectURI, codeVerifier string) (*ExternalUserInfo, error)
 }
 
 type IAMRepository interface {
 	GetActiveSigningKey(ctx context.Context) (*SigningKey, error)
 	ListSigningKeys(ctx context.Context) ([]SigningKey, error)
 	SaveSigningKey(ctx context.Context, key *SigningKey) error
+	DeactivateSigningKeys(ctx context.Context) error
 
 	GetOAuthClient(ctx context.Context, clientID string) (*OAuthClient, error)
 	UpsertOAuthClient(ctx context.Context, client *OAuthClient) error
@@ -134,6 +135,7 @@ type IAMRepository interface {
 	CreateRefreshToken(ctx context.Context, rt *RefreshToken) error
 	FindRefreshTokenByHash(ctx context.Context, hash string) (*RefreshToken, error)
 	RevokeRefreshToken(ctx context.Context, id string) error
+	ConsumeRefreshToken(ctx context.Context, id string) (bool, error)
 	RevokeSessionRefreshTokens(ctx context.Context, tenantID, sessionID string) error
 	RevokeUserRefreshTokens(ctx context.Context, tenantID, userID, clientID string) error
 

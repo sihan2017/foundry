@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -22,12 +23,10 @@ import (
 	"github.com/zhoujian/go-react-admin/server/internal/modules/org"
 	orgapp "github.com/zhoujian/go-react-admin/server/internal/modules/org/application"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/orgsync"
-	"github.com/zhoujian/go-react-admin/server/internal/platform/cache"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/config"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/db"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/eventbus"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/kvstore"
-	"github.com/zhoujian/go-react-admin/server/internal/platform/locker"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/logger"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/migrate"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/ratelimit"
@@ -45,11 +44,9 @@ type App struct {
 	Logger    *slog.Logger
 	DB        *db.Database
 	Redis     *redis.Client
-	Cache     cache.Cache
 	KV        kvstore.Store
 	RateLimit ratelimit.Limiter
 	EventBus  eventbus.Driver
-	Locker    locker.Locker
 	Scheduler *scheduler.Scheduler
 
 	Orgs          *org.Module
@@ -193,11 +190,6 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 	}
 
 	// Build dual-mode infrastructure drivers
-	var c cache.Cache = cache.NewMemory()
-	if cfg.Cache.Driver == "redis" {
-		c = cache.NewRedis(rdb, "fde:cache:")
-	}
-
 	var kv kvstore.Store = kvstore.NewPostgres(database.GORM)
 	if cfg.KV.Driver == "redis" {
 		kv = kvstore.NewRedis(rdb, "fde:kv:")
@@ -211,11 +203,6 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 	var bus eventbus.Driver = eventbus.NewMemory()
 	if cfg.EventBus.Driver == "redis" {
 		bus = eventbus.NewRedis(ctx, rdb, "fde:events")
-	}
-
-	var lck locker.Locker = locker.NewPostgres(database.Pool)
-	if cfg.Locker.Driver == "redis" {
-		lck = locker.NewRedis(rdb, "fde:lock:")
 	}
 
 	// Ensure schema is up-to-date
@@ -276,6 +263,19 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 	syncMod := orgsync.NewModule(database.GORM, orgSvc, userSvc, authzMod.Service, unitOfWork, bus, sched, cfg.Auth.DevMockUpstream)
 	iamMod.Service.SetSyncDirectoryReader(syncDirectoryAdapter{service: syncMod.Service})
 	auditSvc := audit.NewService(database.GORM, bus)
+	iamMod.Service.SetAuditRecorder(func(ctx context.Context, tenantID, principalKind, principalID, action, resourceType, resourceID string, detail map[string]any) error {
+		return auditSvc.Record(ctx, audit.AuditLog{
+			TenantID:      tenantID,
+			PrincipalKind: principalKind,
+			PrincipalID:   principalID,
+			Action:        action,
+			ResourceType:  resourceType,
+			ResourceID:    resourceID,
+			StatusCode:    200,
+			RequestID:     response.RequestIDFromContext(ctx),
+			Detail:        detail,
+		})
+	})
 	orgMod.Handler.SetSessionRevoker(iamMod.Service.RevokeUserSessions)
 	authzMod.Service.SetChangeAudit(func(ctx context.Context, p principal.Principal, change authzdomain.AuditChange) error {
 		return auditSvc.Record(ctx, audit.AuditLog{TenantID: p.EffectiveTenant(), PrincipalKind: string(p.Kind), PrincipalID: p.ID,
@@ -291,7 +291,20 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 	}
 
 	// 5. Wire CloudWeGo Eino Agent Copilot module (DB-configured models + Fallback routing)
-	agentMod := agent.NewModule(cfg.Agent, cfg.Auth.OPCryptoSecret, database.GORM, authzMod.Service)
+	agentSecret := cfg.Agent.SecretKey
+	if strings.TrimSpace(agentSecret) == "" {
+		if cfg.Server.Mode == "release" {
+			log.Warn("agent.secret_key not set; falling back to auth.op_crypto_secret. Set a dedicated agent.secret_key so key rotations stay decoupled")
+		}
+		agentSecret = cfg.Auth.OPCryptoSecret
+	}
+	agentMod := agent.NewModule(cfg.Agent, agentSecret, database.GORM, authzMod.Service)
+	agentMod.Service.SetEventBus(bus)
+	if recovered, err := agentMod.Service.RecoverStaleRuns(ctx); err != nil {
+		log.Warn("recover stale agent runs failed", "error", err)
+	} else if recovered > 0 {
+		log.Info("recovered stale agent runs", "count", recovered)
+	}
 	agentMod.Service.SetAuditRecorder(func(ctx context.Context, p principal.Principal, action, resourceType, resourceID string, detail map[string]any) {
 		_ = auditSvc.Record(ctx, audit.AuditLog{
 			TenantID:      p.EffectiveTenant(),
@@ -319,11 +332,9 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 		Logger:        log,
 		DB:            database,
 		Redis:         rdb,
-		Cache:         c,
 		KV:            kv,
 		RateLimit:     rl,
 		EventBus:      bus,
-		Locker:        lck,
 		Scheduler:     sched,
 		Orgs:          orgMod,
 		Authz:         authzMod,
@@ -366,7 +377,9 @@ func (a *App) buildRouter() *gin.Engine {
 
 	authMW := authsdk.GinMiddleware(
 		a.IAM.Service.Verifier(),
-		a.IAM.Service.IsCredentialRevoked,
+		func(ctx context.Context, tokenID, sessionID string) bool {
+			return a.IAM.Service.IsCredentialRevoked(ctx, "", tokenID, sessionID)
+		},
 		a.IAM.Service.ResolveAPIKey,
 	)
 
@@ -395,11 +408,9 @@ func (a *App) buildRouter() *gin.Engine {
 			Data: gin.H{
 				"mode": a.Config.Mode,
 				"drivers": gin.H{
-					"cache":     a.Cache.Driver(),
 					"kv":        a.KV.Driver(),
 					"ratelimit": a.RateLimit.Driver(),
 					"eventbus":  a.EventBus.Driver(),
-					"locker":    a.Locker.Driver(),
 					"scheduler": "river(postgres)",
 					"web_embed": a.Config.EmbedWeb(),
 					"gateway":   a.Config.Gateway.Enabled,

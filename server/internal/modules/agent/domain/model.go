@@ -331,6 +331,8 @@ type SessionRepository interface {
 	GetSession(ctx context.Context, tenantID, userID, sessionID string) (*Session, error)
 	CreateSession(ctx context.Context, sess *Session) error
 	UpdateSession(ctx context.Context, sess *Session) error
+	ClaimSessionRun(ctx context.Context, tenantID, sessionID string) (bool, error)
+	RecoverStaleRuns(ctx context.Context) (int64, error)
 	DeleteSession(ctx context.Context, tenantID, userID, sessionID string) error
 
 	ListMessages(ctx context.Context, tenantID, sessionID string) ([]SessionMessage, error)
@@ -341,15 +343,17 @@ type SessionRepository interface {
 	CreatePendingAction(ctx context.Context, act *PendingAction) error
 	GetPendingAction(ctx context.Context, tenantID, actionID string) (*PendingAction, error)
 	UpdatePendingAction(ctx context.Context, act *PendingAction) error
+	ClaimPendingAction(ctx context.Context, tenantID, actionID string) (bool, error)
 	ListPendingActionsBySession(ctx context.Context, tenantID, sessionID string) ([]PendingAction, error)
 }
 
 type ActionStatus string
 
 const (
-	ActionPending  ActionStatus = "pending"
-	ActionApproved ActionStatus = "approved"
-	ActionRejected ActionStatus = "rejected"
+	ActionPending   ActionStatus = "pending"
+	ActionExecuting ActionStatus = "executing"
+	ActionApproved  ActionStatus = "approved"
+	ActionRejected  ActionStatus = "rejected"
 )
 
 type PendingAction struct {

@@ -189,7 +189,7 @@ export interface ChatTurn {
   plan?: AgentPlanStep[]
 }
 
-export const ACTIVE_SESSION_STORAGE_KEY = 'foundry_agent_active_session'
+const ACTIVE_SESSION_STORAGE_KEY = 'foundry_agent_active_session'
 export const AUTO_MODEL_VALUE = '__auto__'
 export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024

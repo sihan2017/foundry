@@ -59,6 +59,21 @@ jobs:
     name: Backend build and tests
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: go_react_admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U app -d go_react_admin"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -77,6 +92,14 @@ jobs:
         working-directory: server
         run: go vet ./...
 
+      - name: Check 4A architecture docs
+        run: python3 scripts/check-architecture-docs.py
+
+      - name: Check UML SVG diagrams
+        run: python3 scripts/generate-uml-svgs.py --check
+
       - name: Test
         working-directory: server
+        env:
+          GRA_AUTHZ_TEST_DSN: postgres://app:app@localhost:5432/go_react_admin?sslmode=disable
         run: go test ./...

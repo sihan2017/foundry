@@ -18,7 +18,7 @@ const RESERVED_DSH_ROUTES = [
   '/apps/dsh',
 ]
 
-export interface LoginDestination {
+interface LoginDestination {
   readonly application: 'admin' | 'dsh'
   readonly path: string
 }

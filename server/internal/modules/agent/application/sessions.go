@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/agent/domain"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/apperr"
+	"github.com/zhoujian/go-react-admin/server/internal/shared/events"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/principal"
 )
 
@@ -254,6 +255,15 @@ func (s *Service) SubscribeSessionStream(ctx context.Context, p principal.Princi
 	return ch, unsub, true, nil
 }
 
+func (s *Service) cancelLocalRun(sessionID string) {
+	s.mu.Lock()
+	run, ok := s.runs[sessionID]
+	s.mu.Unlock()
+	if ok && run.cancel != nil {
+		run.cancel()
+	}
+}
+
 func (s *Service) CancelSessionRun(ctx context.Context, p principal.Principal, sessionID string) error {
 	if s.sessionRepo != nil {
 		sess, err := s.sessionRepo.GetSession(ctx, p.EffectiveTenant(), p.ID, sessionID)
@@ -264,11 +274,11 @@ func (s *Service) CancelSessionRun(ctx context.Context, p principal.Principal, s
 			return apperr.NotFound("未找到对应的对话会话")
 		}
 	}
-	s.mu.Lock()
-	run, ok := s.runs[sessionID]
-	s.mu.Unlock()
-	if ok && run.cancel != nil {
-		run.cancel()
+	s.cancelLocalRun(sessionID)
+	if s.bus != nil {
+		if evt, err := events.New("agent.run.cancel", p.EffectiveTenant(), map[string]string{"session_id": sessionID}); err == nil {
+			_ = s.bus.Publish(ctx, evt)
+		}
 	}
 	return nil
 }
@@ -407,6 +417,15 @@ func (s *Service) StartBackgroundChat(ctx context.Context, p principal.Principal
 	sess.Status = "running"
 	sess.LastError = ""
 	if s.sessionRepo != nil {
+		claimed, err := s.sessionRepo.ClaimSessionRun(ctx, tid, sess.ID)
+		if err != nil {
+			s.cleanupRun(sess.ID, run, cancel)
+			return nil, err
+		}
+		if !claimed {
+			s.cleanupRun(sess.ID, run, cancel)
+			return nil, apperr.Conflict("当前会话正在后台执行中，请等待完成或先点击停止")
+		}
 		if err := s.sessionRepo.CreateMessage(ctx, &userMsg); err != nil {
 			s.cleanupRun(sess.ID, run, cancel)
 			return nil, err
@@ -507,6 +526,11 @@ func (s *Service) startContinuationAfterAction(
 	}
 	sess.Status = "running"
 	sess.LastError = ""
+	claimed, err := s.sessionRepo.ClaimSessionRun(ctx, tid, sess.ID)
+	if err != nil || !claimed {
+		s.cleanupRun(sess.ID, run, cancel)
+		return "", err
+	}
 	if err := s.sessionRepo.CreateMessage(ctx, &assistantMsg); err != nil {
 		s.cleanupRun(sess.ID, run, cancel)
 		return "", err

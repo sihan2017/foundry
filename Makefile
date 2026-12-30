@@ -1,4 +1,4 @@
-.PHONY: help db-up db-down migrate seed dev-server dev-web build-web build-standalone gen-agent-tools test lint clean
+.PHONY: help db-up db-down migrate seed dev-server dev-web build-web build-standalone gen-agent-tools gen-arch-svgs check-arch-docs gen-uml-svgs check-uml-svgs test lint clean
 
 APP_NAME := fde-server
 SERVER_DIR := server
@@ -20,6 +20,10 @@ help:
 	@echo "  make build-web        Build frontend and copy to go:embed dist directory"
 	@echo "  make build-standalone Build frontend + single Go binary into bin/$(APP_NAME)"
 	@echo "  make gen-agent-tools  Deterministically generate AI tool catalog JSON & Markdown"
+	@echo "  make gen-arch-svgs    Deterministically generate 4A architecture SVG diagrams"
+	@echo "  make check-arch-docs  Validate 4A architecture IDs, references, and layer purity"
+	@echo "  make gen-uml-svgs     Deterministically generate UML 2.5 / ER SVG diagrams from *.uml.json"
+	@echo "  make check-uml-svgs   Validate UML specs, SVG invariants, and zero drift"
 	@echo "  make test             Run all Go unit and integration tests"
 
 db-up:
@@ -65,6 +69,18 @@ build-server:
 
 gen-agent-tools:
 	cd $(SERVER_DIR) && go run ./cmd/toolgen
+
+gen-arch-svgs:
+	python3 scripts/generate-architecture-svgs.py
+
+check-arch-docs:
+	python3 scripts/check-architecture-docs.py
+
+gen-uml-svgs:
+	python3 scripts/generate-uml-svgs.py
+
+check-uml-svgs:
+	python3 scripts/generate-uml-svgs.py --check
 
 test:
 	cd $(SERVER_DIR) && go test -v ./...

@@ -61,8 +61,6 @@ import {
 import { ProviderDrawer } from './provider-drawer'
 import { ToolPolicyPanel } from './tool-policy-panel'
 
-export type { AgentModelProfile, AgentModelProvider }
-
 function ProvidersSkeleton() {
   return (
     <div className='grid items-start gap-3 lg:grid-cols-[16.5rem_minmax(0,1fr)]'>

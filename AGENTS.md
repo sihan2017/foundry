@@ -70,8 +70,8 @@ Go (Gin) + React (shadcn-admin) 的**模块化单体**后台管理底座：
 interfaces/http  →  application  →  domain  ←  infrastructure
 ```
 
-- **domain**：实体、值对象、领域服务、仓储接口。**禁止 import `gin`、`gorm`、`pgx`、`eino`**。
-- **application**：用例编排、事务（`uow.UnitOfWork`）、发布领域事件。
+- **domain**：实体、值对象、领域服务、仓储接口。**禁止 import `gin`、`gorm`、`pgx`、`eino`**（由 `server/internal/arch_test.go` 自动校验）。
+- **application**：用例编排、事务（`uow.UnitOfWork`）、发布领域事件；**禁止 import 本模块的 `infrastructure`**（由 `server/internal/arch_test.go` 自动校验）。
 - **infrastructure**：GORM/pgx 仓储实现、外部 HTTP/OIDC 适配器。
 - **interfaces/http**：Gin 路由、DTO 绑定、权限中间件、统一响应。
 - **跨模块调用**只能依赖对方的 `application` 服务或在 `bootstrap/app.go` 中通过**适配器**注入端口（参考 `orgHierarchyAdapter`、`bindingLookupAdapter`），不得直接访问其他模块的表或 infrastructure。
@@ -86,7 +86,7 @@ interfaces/http  →  application  →  domain  ←  infrastructure
 
 - 新模块需提供 `RegisterPermissions(reg *authzdomain.Registry)`，并在 `bootstrap/app.go` 中于 `authzMod.Service.Bootstrap` **之前**调用。
 - 人员端点用 `Registry.RegisterEndpoint` 登记稳定的 `endpoint_key`、HTTP 方法、完整路径与动作，再用 `authzhttp.RequireEndpoint` 保护路由。同一条绑定同时授予 `api:<endpoint_key>` 与动作。人员列表和聚合使用 `AccessPlan` 转换的 SQL 谓词，详情、字段投影和写入使用同一谓词的记录判定。影响授权的写操作用 `WithAuthorizationLock(..., true, ...)`，在事务中重新校验。
-- 旧版路由用 `authzhttp.RequirePerm(authzSvc, "<perm_code>", "<resource_type>")`。列表接口的数据范围用 `authzSvc.Filter(...)`，单条资源用 `authzSvc.Check(...)`，按关系规则提供 `owner_id`、`org_id`。
+- 旧版页面级路由用 `authzhttp.RequirePerm(authzSvc, "<perm_code>", "<resource_type>")`；具有记录级范围的列表/详情/写操作统一使用 `RequireEndpoint` + `AccessPlan`（旧版 `Filter` 已移除）。
 - `super_admin` 管理角色策略、菜单和逐条绑定。自动建号仅授予基础 `user`。人员变更状态、主组织、密码和绑定分别走专用用例。
 - 获取当前主体：`principal.MustFromContext(c.Request.Context())`，租户用 `p.EffectiveTenant()`。
 - 菜单权限码命名 `menu:<name>`，操作权限 `<module>:<resource>:<action>`；动态模型为 `dyn.<model>:read|write|delete`。
@@ -98,7 +98,7 @@ interfaces/http  →  application  →  domain  ←  infrastructure
 
 ### 4.4 双部署模式
 
-- `mode: standalone | distributed` 仅是驱动默认值预设；`cache/kv/ratelimit/eventbus/locker` 可单独覆盖为 `memory|postgres|redis`。
+- `mode: standalone | distributed` 仅是驱动默认值预设；`kv/ratelimit/eventbus` 可单独覆盖为 `memory|postgres|redis`。
 - 新增有状态能力时**先定义 platform 端口，再分别实现内存/PG 与 Redis 驱动**，业务代码不得直接依赖 Redis。
 - 前端运行时通过 `/config.js` 读取配置，同一构建产物适用于内嵌与分离部署。
 
@@ -163,7 +163,6 @@ cd server && go test -count=1 ./...
 - **大数据量选择器**：组织用 `OrgTreeSelect` / `OrgTreeMultiSelect`，人员用 `UserSelect`（服务端搜索），权限点用 `PermissionSelect`。禁止把万级数据塞进普通下拉。注意这些组件的 `onChange` 回调值类型是 `string | null`。
 - **布局密度**：内容优先。页面统一 `<Header fixed><TopBarActions /></Header>` + `<Main className='space-y-3'>`；`Main` 默认 `fluid`（全宽）。不要再加大的外层 padding。
 - **新增路由**：在 `src/routes/_authenticated/` 新建文件后，需先运行一次 `pnpm exec vite build`（或 `pnpm dev`）让 TanStack Router 插件重新生成 `src/routeTree.gen.ts`，否则 `tsc -b` 会报路由类型错误。
-- **模板残留**：`features/apps`、`features/chats`、`features/tasks`、`routes/_authenticated/{apps,chats,tasks,help-center}` 以及部分注册/找回密码页面来自 shadcn-admin 模板，不属于业务功能；新功能不要依赖它们，后续计划清理。
 
 ---
 
@@ -177,7 +176,7 @@ cd server && go test -count=1 ./...
 | Redis | 仅 distributed 模式（或显式开启 Redis 驱动）需要；`standalone` 默认使用内存/PG 驱动。 |
 | `dump.rdb` | 若在仓库根目录启动 `redis-server` 会生成 `dump.rdb`，**不要提交**。 |
 | 重启服务 | 重新编译后需先停止旧进程再启动，否则端口仍由旧二进制占用。 |
-| 配置覆盖 | 环境变量前缀 `FDE_`，如 `FDE_DATABASE_DSN`、`FDE_MODE`、`FDE_CACHE_DRIVER`；连接参数见 `.env`。 |
+| 配置覆盖 | 环境变量前缀 `FDE_`，如 `FDE_DATABASE_DSN`、`FDE_MODE`、`FDE_KV_DRIVER`、`FDE_AGENT_SECRET_KEY`；连接参数见 `.env`。 |
 | Go 字符串截断 | 处理中文时用 `[]rune` 截断，避免按字节切片产生乱码。 |
 
 ---
@@ -189,8 +188,8 @@ cd server && go test -count=1 ./...
 3. 新增文案已同时补齐 `zh-CN.ts` 与 `en-US.ts`。
 4. `domain` 层没有引入 `gin` / `gorm` / `pgx`。
 5. 新增表含 `tenant_id`，迁移为新文件且包含 Down。
-6. 新接口挂了 `RequirePerm` 或在 service 内做了 `Check/Filter`，并在 `RegisterPermissions` 中声明了权限码。
-7. 涉及接口/架构变化时同步更新 `docs/` 与本文件。
+6. 新接口挂了 `RequirePerm` 或 `RequireEndpoint`（带记录范围必须用 `RequireEndpoint` + `AccessPlan`），并在 `RegisterPermissions` 中声明了权限码。
+7. 涉及接口/架构或详细设计图变化时同步更新 `docs/architecture/` 或 `*.uml.json`，运行 `make gen-arch-svgs && make check-arch-docs && make gen-uml-svgs && make check-uml-svgs`（设计图规范见 `docs/DIAGRAM_SPEC.md`，绘图技能见 `.agents/skills/svg-diagrams/SKILL.md`）。
 
 ---
 
@@ -198,4 +197,4 @@ cd server && go test -count=1 ./...
 
 - **P0**：前端 401/403 全局处理、移除生产环境默认凭据提示、危险操作二次确认。
 - **P1**：统一页面加载/错误/空状态与表单校验；补齐角色删除、组织同步配置编辑/删除等前端入口。
-- **P2**：清理 shadcn-admin 模板页面与未使用依赖；补充后端集成测试与前端业务测试；根目录 CI。
+- **P2**：补充后端集成测试与前端业务测试；完善多副本 Agent 运行态持久化。

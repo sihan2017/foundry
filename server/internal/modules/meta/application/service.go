@@ -331,8 +331,11 @@ func (s *MetaService) CreateRecord(ctx context.Context, p principal.Principal, m
 	// re-evaluated on every attempt, so a regenerated code resolves collisions
 	// caused by the in-memory counter resetting after a restart.
 	const maxCreateAttempts = 3
+	seqFn := func(prefix, dayKey string) (int64, error) {
+		return s.repo.NextSeq(ctx, tid, prefix, dayKey)
+	}
 	for attempt := 1; attempt <= maxCreateAttempts; attempt++ {
-		clean, err := domain.PrepareAndValidateRecord(*m, data, nil, p, true)
+		clean, err := domain.PrepareAndValidateRecord(*m, data, nil, p, true, seqFn)
 		if err != nil {
 			return nil, err
 		}

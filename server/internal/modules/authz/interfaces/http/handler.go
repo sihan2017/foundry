@@ -346,9 +346,53 @@ func (h *Handler) simulate(c *gin.Context) {
 		response.Fail(c, err)
 		return
 	}
-	filter, _ := h.svc.Filter(c.Request.Context(), req.Principal, req.Action, req.Resource.Type)
+	filter := dataFilterFromAccessPlan(c.Request.Context(), h.svc, req.Principal, req.Action, req.Resource.Type, dec)
 	response.OK(c, gin.H{
 		"decision":    dec,
 		"data_filter": filter,
 	})
+}
+
+func dataFilterFromAccessPlan(ctx context.Context, svc *application.AuthzService, p principal.Principal, action, resourceType string, dec domain.Decision) domain.DataFilter {
+	for _, ep := range svc.Registry().Endpoints() {
+		if !ep.ScopeManaged || ep.Action != action {
+			continue
+		}
+		if resourceType != "" && ep.ResourceType != resourceType {
+			continue
+		}
+		session, err := svc.Session(ctx, p)
+		if err != nil {
+			return domain.DataFilter{DataScope: "NONE"}
+		}
+		plan, err := session.PlanEndpoint(ep)
+		if err != nil || !plan.Admitted || len(plan.Branches) == 0 {
+			return domain.DataFilter{DataScope: "NONE"}
+		}
+		orgSet := map[string]struct{}{}
+		selfOnly := false
+		for _, b := range plan.Branches {
+			if b.Clause.UserIDs == nil && b.Clause.OrgIDs == nil && b.Clause.OwnerIDs == nil {
+				return domain.DataFilter{AllowAll: true, DataScope: domain.ScopeAll}
+			}
+			for _, oid := range b.Clause.OrgIDs {
+				orgSet[oid] = struct{}{}
+			}
+			if len(b.Clause.UserIDs) > 0 || len(b.Clause.OwnerIDs) > 0 {
+				selfOnly = true
+			}
+		}
+		if len(orgSet) > 0 {
+			orgIDs := make([]string, 0, len(orgSet))
+			for oid := range orgSet {
+				orgIDs = append(orgIDs, oid)
+			}
+			return domain.DataFilter{OrgIDs: orgIDs, DataScope: domain.ScopeCustomOrgs}
+		}
+		if selfOnly {
+			return domain.DataFilter{SelfOnly: true, OwnerID: p.ID, DataScope: domain.ScopeSelf}
+		}
+		return domain.DataFilter{DataScope: "NONE"}
+	}
+	return domain.DataFilter{AllowAll: dec.Allowed, DataScope: dec.EffectiveDataScope}
 }

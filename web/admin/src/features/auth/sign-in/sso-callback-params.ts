@@ -1,4 +1,4 @@
-export type SSOCallbackParameters =
+type SSOCallbackParameters =
   | { error: string; returnTo?: never }
   | { returnTo?: string; error?: never }
 

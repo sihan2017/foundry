@@ -21,7 +21,7 @@ import { Switch } from '@/components/ui/switch'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { QueryState } from '@/components/query-state'
 
-export interface AgentToolPolicyItem {
+interface AgentToolPolicyItem {
   name: string
   title: string
   description: string

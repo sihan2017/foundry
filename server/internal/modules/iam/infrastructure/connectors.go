@@ -111,20 +111,28 @@ func (c *OIDCConnector) oauthConfig(ctx context.Context, redirectURI string) (*g
 	return provider, oc, nil
 }
 
-func (c *OIDCConnector) AuthCodeURL(ctx context.Context, state, redirectURI string) (string, error) {
+func (c *OIDCConnector) AuthCodeURL(ctx context.Context, state, redirectURI, codeVerifier string) (string, error) {
 	_, oc, err := c.oauthConfig(ctx, redirectURI)
 	if err != nil {
 		return "", err
 	}
-	return oc.AuthCodeURL(state), nil
+	var opts []oauth2.AuthCodeOption
+	if codeVerifier != "" {
+		opts = append(opts, oauth2.S256ChallengeOption(codeVerifier))
+	}
+	return oc.AuthCodeURL(state, opts...), nil
 }
 
-func (c *OIDCConnector) Exchange(ctx context.Context, code, redirectURI string) (*domain.ExternalUserInfo, error) {
+func (c *OIDCConnector) Exchange(ctx context.Context, code, redirectURI, codeVerifier string) (*domain.ExternalUserInfo, error) {
 	provider, oc, err := c.oauthConfig(ctx, redirectURI)
 	if err != nil {
 		return nil, err
 	}
-	tok, err := oc.Exchange(ctx, code)
+	var opts []oauth2.AuthCodeOption
+	if codeVerifier != "" {
+		opts = append(opts, oauth2.VerifierOption(codeVerifier))
+	}
+	tok, err := oc.Exchange(ctx, code, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("oidc token exchange: %w", err)
 	}
@@ -201,22 +209,30 @@ func (c *OAuth2Connector) oauthConfig(redirectURI string) *oauth2.Config {
 	}
 }
 
-func (c *OAuth2Connector) AuthCodeURL(_ context.Context, state, redirectURI string) (string, error) {
+func (c *OAuth2Connector) AuthCodeURL(_ context.Context, state, redirectURI, codeVerifier string) (string, error) {
 	oc := c.oauthConfig(redirectURI)
 	if oc.Endpoint.AuthURL == "" {
 		return "", fmt.Errorf("oauth2 connector %q missing auth_url", c.cfg.Code)
 	}
-	return oc.AuthCodeURL(state), nil
+	var opts []oauth2.AuthCodeOption
+	if codeVerifier != "" {
+		opts = append(opts, oauth2.S256ChallengeOption(codeVerifier))
+	}
+	return oc.AuthCodeURL(state, opts...), nil
 }
 
-func (c *OAuth2Connector) Exchange(ctx context.Context, code, redirectURI string) (*domain.ExternalUserInfo, error) {
+func (c *OAuth2Connector) Exchange(ctx context.Context, code, redirectURI, codeVerifier string) (*domain.ExternalUserInfo, error) {
 	oc := c.oauthConfig(redirectURI)
 	var tok *oauth2.Token
 	var err error
 	if strings.EqualFold(strFromMap(c.cfg.Config, "token_method"), "get") {
 		tok, err = c.exchangeViaQuery(ctx, oc, code, redirectURI)
 	} else {
-		tok, err = oc.Exchange(ctx, code)
+		var opts []oauth2.AuthCodeOption
+		if codeVerifier != "" {
+			opts = append(opts, oauth2.VerifierOption(codeVerifier))
+		}
+		tok, err = oc.Exchange(ctx, code, opts...)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("oauth2 token exchange: %w", err)

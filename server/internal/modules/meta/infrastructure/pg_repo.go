@@ -230,7 +230,9 @@ func buildDDLStatements(def domain.ModelDef) ([]string, error) {
 		col := physicalColName(f.Name)
 		pgt := pgColumnType(f.Type)
 		stmts = append(stmts, fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s`, tbl, col, pgt))
-		if f.Indexed || f.Unique {
+		if f.Unique {
+			stmts = append(stmts, fmt.Sprintf(`CREATE UNIQUE INDEX IF NOT EXISTS uidx_%s_%s ON %s(tenant_id, %s) WHERE %s IS NOT NULL`, tbl, f.Name, tbl, col, col))
+		} else if f.Indexed {
 			stmts = append(stmts, fmt.Sprintf(`CREATE INDEX IF NOT EXISTS idx_%s_%s ON %s(tenant_id, %s)`, tbl, f.Name, tbl, col))
 		}
 	}
@@ -406,6 +408,32 @@ func (r *PgDynamicRepository) checkUnique(ctx context.Context, def domain.ModelD
 	return nil
 }
 
+func mapPgUniqueErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return apperr.Conflict("record violates unique constraint")
+	}
+	return err
+}
+
+func (r *PgDynamicRepository) NextSeq(ctx context.Context, tenantID, prefix, dayKey string) (int64, error) {
+	if tenantID == "" {
+		tenantID = "default"
+	}
+	var val int64
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO meta_sequences (tenant_id, prefix, day_key, current_val)
+		VALUES ($1, $2, $3, 1)
+		ON CONFLICT (tenant_id, prefix, day_key)
+		DO UPDATE SET current_val = meta_sequences.current_val + 1
+		RETURNING current_val
+	`, tenantID, prefix, dayKey).Scan(&val)
+	return val, err
+}
+
 func (r *PgDynamicRepository) CreateRecord(ctx context.Context, def domain.ModelDef, rec *domain.Record) error {
 	if rec.TenantID == "" {
 		rec.TenantID = "default"
@@ -427,7 +455,7 @@ func (r *PgDynamicRepository) CreateRecord(ctx context.Context, def domain.Model
 	}
 
 	if def.StorageStrategy == domain.StorageTable {
-		return insertPhysicalRow(ctx, r.pool, physicalTableName(def.Name), def, rec)
+		return mapPgUniqueErr(insertPhysicalRow(ctx, r.pool, physicalTableName(def.Name), def, rec))
 	}
 
 	raw, err := json.Marshal(rec.Data)
@@ -438,7 +466,7 @@ func (r *PgDynamicRepository) CreateRecord(ctx context.Context, def domain.Model
 		INSERT INTO meta_records (id, tenant_id, model_name, org_id, owner_id, data, version, created_at, updated_at)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
 	`, rec.ID, rec.TenantID, def.Name, rec.OrgID, rec.OwnerID, raw, rec.Version, rec.CreatedAt, rec.UpdatedAt)
-	return err
+	return mapPgUniqueErr(err)
 }
 
 func (r *PgDynamicRepository) UpdateRecord(ctx context.Context, def domain.ModelDef, rec *domain.Record) error {
@@ -464,7 +492,7 @@ func (r *PgDynamicRepository) UpdateRecord(ctx context.Context, def domain.Model
 		args = append(args, rec.TenantID, rec.ID, rec.Version-1)
 		q := fmt.Sprintf(`UPDATE %s SET %s WHERE tenant_id = $%d AND id = $%d AND version = $%d`, tbl, strings.Join(sets, ", "), idx, idx+1, idx+2)
 		tag, err := r.pool.Exec(ctx, q, args...)
-		return checkRecordWrite(tag, err)
+		return mapPgUniqueErr(checkRecordWrite(tag, err))
 	}
 
 	raw, err := json.Marshal(rec.Data)
@@ -476,7 +504,7 @@ func (r *PgDynamicRepository) UpdateRecord(ctx context.Context, def domain.Model
 		SET org_id = $1, owner_id = $2, data = $3, version = $4, updated_at = $5
 		WHERE tenant_id = $6 AND model_name = $7 AND id = $8 AND version = $9
 	`, rec.OrgID, rec.OwnerID, raw, rec.Version, rec.UpdatedAt, rec.TenantID, def.Name, rec.ID, rec.Version-1)
-	return checkRecordWrite(tag, err)
+	return mapPgUniqueErr(checkRecordWrite(tag, err))
 }
 
 func (r *PgDynamicRepository) GetRecord(ctx context.Context, def domain.ModelDef, tenantID, id string) (*domain.Record, error) {

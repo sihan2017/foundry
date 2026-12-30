@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"html"
+	"crypto/subtle"
 	"net/http"
 	"net/url"
 	"strings"
@@ -182,7 +183,7 @@ func (h *Handler) logout(c *gin.Context) {
 		}
 	}
 	p := principal.MustFromContext(c.Request.Context())
-	if err := h.svc.Logout(c.Request.Context(), p.TokenID, p.SessionID, req.RefreshToken); err != nil {
+	if err := h.svc.Logout(c.Request.Context(), p.EffectiveTenant(), p.TokenID, p.SessionID, req.RefreshToken); err != nil {
 		h.clearBrowserCookies(c)
 		response.Fail(c, err)
 		return
@@ -586,9 +587,11 @@ func (h *Handler) ssoCallbackURL(c *gin.Context, code string) string {
 	return base + "/api/v1/auth/sso/" + code + "/callback"
 }
 
+const ssoStateCookieName = "gra_sso_state"
+
 func (h *Handler) ssoLoginRedirect(c *gin.Context) {
 	code := c.Param("code")
-	urlStr, err := h.svc.StartSSOLogin(c.Request.Context(), "default", code, h.ssoCallbackURL(c, code))
+	urlStr, state, err := h.svc.StartSSOLogin(c.Request.Context(), "default", code, h.ssoCallbackURL(c, code))
 	if err != nil {
 		response.Fail(c, err)
 		return
@@ -597,6 +600,15 @@ func (h *Handler) ssoLoginRedirect(c *gin.Context) {
 		response.OK(c, gin.H{"authorize_url": urlStr})
 		return
 	}
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     ssoStateCookieName,
+		Value:    state,
+		Path:     "/api/v1/auth/sso/",
+		MaxAge:   600,
+		HttpOnly: true,
+		Secure:   h.cfg.Auth.CookieSecure,
+		SameSite: http.SameSiteLaxMode,
+	})
 	c.Redirect(http.StatusFound, urlStr)
 }
 
@@ -604,8 +616,25 @@ func (h *Handler) ssoCallback(c *gin.Context) {
 	code := c.Param("code")
 	state := c.Query("state")
 	authCode := c.Query("code")
+	isJSON := c.Query("mode") == "json"
+	if !isJSON {
+		cookieState, cookieErr := c.Cookie(ssoStateCookieName)
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     ssoStateCookieName,
+			Value:    "",
+			Path:     "/api/v1/auth/sso/",
+			MaxAge:   -1,
+			HttpOnly: true,
+			Secure:   h.cfg.Auth.CookieSecure,
+			SameSite: http.SameSiteLaxMode,
+		})
+		if cookieErr != nil || state == "" || subtle.ConstantTimeCompare([]byte(cookieState), []byte(state)) != 1 {
+			c.Redirect(http.StatusFound, ssoBrowserCallbackLocation(apperr.Unauthorized("invalid sso state")))
+			return
+		}
+	}
 	pair, u, err := h.svc.CompleteSSOCallback(c.Request.Context(), "default", code, state, authCode, h.ssoCallbackURL(c, code))
-	if c.Query("mode") == "json" {
+	if isJSON {
 		if err != nil {
 			response.Fail(c, err)
 			return
@@ -670,7 +699,7 @@ func (h *Handler) oidcLoginSubmit(c *gin.Context) {
 			id, username, password = body.ID, body.Username, body.Password
 		}
 	}
-	callbackURL, err := h.svc.CompleteOIDCLogin(c.Request.Context(), id, username, password)
+	callbackURL, err := h.svc.CompleteOIDCLogin(c.Request.Context(), c.Query("tenant"), id, username, password)
 	if err != nil {
 		if strings.Contains(c.GetHeader("Accept"), "application/json") {
 			response.Fail(c, err)

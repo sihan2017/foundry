@@ -50,7 +50,7 @@ export interface CapabilitiesResp {
   valid_until: string | null
 }
 
-export interface AuthApplication {
+interface AuthApplication {
   id: 'admin' | 'dsh'
   href: string
 }

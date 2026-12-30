@@ -43,35 +43,14 @@ import {
   readFileAsDataURL,
   readStoredSessionId,
   writeStoredSessionId,
-  type AgentFileAttachment,
-  type AgentImageAttachment,
-  type AgentModelAttempt,
   type AgentPendingAction,
-  type AgentPlanStep,
-  type AgentPublicModel,
   type AgentSession,
   type AgentSessionDetail,
-  type AgentSessionMessage,
   type AgentStatusResp,
   type AgentStreamEvent,
-  type AgentToolCallTrace,
   type ChatTurn,
   type PendingAttachment,
 } from './agent-types'
-
-export type {
-  AgentFileAttachment,
-  AgentImageAttachment,
-  AgentModelAttempt,
-  AgentPendingAction,
-  AgentPlanStep,
-  AgentPublicModel,
-  AgentSession,
-  AgentSessionMessage,
-  AgentStatusResp,
-  AgentStreamEvent,
-  AgentToolCallTrace,
-}
 
 export function AgentCopilotPanel({
   embedded = false,

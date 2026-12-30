@@ -28,11 +28,9 @@ type Config struct {
 	Server    ServerConfig    `koanf:"server"`
 	Database  DatabaseConfig  `koanf:"database"`
 	Redis     RedisConfig     `koanf:"redis"`
-	Cache     DriverConfig    `koanf:"cache"`
 	KV        DriverConfig    `koanf:"kv"`
 	RateLimit RateLimitConfig `koanf:"ratelimit"`
 	EventBus  DriverConfig    `koanf:"eventbus"`
-	Locker    DriverConfig    `koanf:"locker"`
 	Web       WebConfig       `koanf:"web"`
 	Auth      AuthConfig      `koanf:"auth"`
 	Gateway   GatewayConfig   `koanf:"gateway"`
@@ -104,6 +102,7 @@ type AgentConfig struct {
 	BaseURL     string        `koanf:"base_url"`
 	APIKey      string        `koanf:"api_key"`
 	Model       string        `koanf:"model"`
+	SecretKey   string        `koanf:"secret_key"`
 	Temperature float32       `koanf:"temperature"`
 	MaxSteps    int           `koanf:"max_steps"`
 	Timeout     time.Duration `koanf:"timeout"`
@@ -147,6 +146,7 @@ func Load(path string) (*Config, error) {
 				"delivery.timeout", "delivery_timeout",
 				"base.url", "base_url",
 				"api.key", "api_key",
+				"secret.key", "secret_key",
 				"max.steps", "max_steps",
 			)
 			return replacer.Replace(k), val
@@ -163,6 +163,9 @@ func Load(path string) (*Config, error) {
 	cfg.applyDefaults()
 	if cfg.Server.Mode == "release" && cfg.Auth.OPCryptoSecret == fallbackOPCryptoSecret {
 		return nil, fmt.Errorf("auth.op_crypto_secret must be set to a unique 32-byte secret in release mode")
+	}
+	if cfg.Server.Mode == "release" && cfg.Gateway.Enabled && strings.TrimSpace(cfg.Gateway.SharedSecret) == "" {
+		return nil, fmt.Errorf("gateway.shared_secret must be set when gateway is enabled in release mode")
 	}
 	return &cfg, nil
 }
@@ -242,13 +245,6 @@ func (c *Config) applyDefaults() {
 	}
 
 	isDist := c.Mode == ModeDistributed
-	if c.Cache.Driver == "" {
-		if isDist {
-			c.Cache.Driver = "redis"
-		} else {
-			c.Cache.Driver = "memory"
-		}
-	}
 	if c.KV.Driver == "" {
 		if isDist {
 			c.KV.Driver = "redis"
@@ -270,13 +266,6 @@ func (c *Config) applyDefaults() {
 			c.EventBus.Driver = "memory"
 		}
 	}
-	if c.Locker.Driver == "" {
-		if isDist {
-			c.Locker.Driver = "redis"
-		} else {
-			c.Locker.Driver = "postgres"
-		}
-	}
 	if c.Web.Embed == nil {
 		embed := !isDist
 		c.Web.Embed = &embed
@@ -284,11 +273,9 @@ func (c *Config) applyDefaults() {
 }
 
 func (c *Config) NeedRedis() bool {
-	return c.Cache.Driver == "redis" ||
-		c.KV.Driver == "redis" ||
+	return c.KV.Driver == "redis" ||
 		c.RateLimit.Driver == "redis" ||
-		c.EventBus.Driver == "redis" ||
-		c.Locker.Driver == "redis"
+		c.EventBus.Driver == "redis"
 }
 
 func (c *Config) EmbedWeb() bool {

@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860">
+<defs>
+  <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#1e3a8a"/>
+    <stop offset="50%" stop-color="#4353ff"/>
+    <stop offset="100%" stop-color="#0e7490"/>
+  </linearGradient>
+  <linearGradient id="brick-navy" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1e40af"/>
+    <stop offset="100%" stop-color="#1e3a8a"/>
+  </linearGradient>
+  <filter id="card-shadow" x="-3%" y="-4%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1"/></marker>
+  <marker id="arrow-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1d4ed8"/></marker>
+  <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4353ff"/></marker>
+  <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0e7490"/></marker>
+  <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#047857"/></marker>
+  <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b45309"/></marker>
+  <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6d28d9"/></marker>
+  <marker id="u-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 1 L 11 6 L 0 11 z" fill="#334155"/></marker>
+  <marker id="u-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#334155" stroke-width="1.4"/></marker>
+  <marker id="u-tri" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 15 8 L 1 15 z" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+  <marker id="u-dia" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 6 L 10 1 L 19 6 L 10 11 z" fill="#334155"/></marker>
+  <marker id="u-odia" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 6 L 10 1 L 19 6 L 10 11 z" fill="#ffffff" stroke="#334155" stroke-width="1.2"/></marker>
+  <marker id="er-one" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 14 3 V 17 M 18 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-zero-one" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 18 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/><circle cx="9" cy="10" r="4" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+  <marker id="er-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-one-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18 M 8 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-zero-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18" stroke="#334155" stroke-width="1.3" fill="none"/><circle cx="6" cy="10" r="4" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+</defs>
+<rect x="0.0" y="0.0" width="1440.0" height="860.0" rx="0.0" fill="#f8fafc" />
+<rect x="0.0" y="0.0" width="1440.0" height="78.0" rx="0.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="0" y="0" width="1440" height="4" fill="url(#hdr-grad)" />
+<text x="28.0" y="36.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="21.5" font-weight="700" fill="#0f172a" text-anchor="start">阶段 3 · 应用架构与集成流蓝图</text>
+<text x="28.0" y="60.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.8" font-weight="400" fill="#64748b" text-anchor="start">展示层 → 核心业务组件域（4 组 ▎ 子域）→ 右侧授权/审计横切 → 12 条显式绑定 ENT 的集成流矩阵</text>
+<rect x="1304.5" y="27.0" width="107.5" height="24.0" rx="12.0" fill="#0f2557" stroke="#0f2557" stroke-width="1" />
+<text x="1358.2" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#ffffff" text-anchor="middle">编号: ARCH-03A</text>
+<rect x="1190.0" y="27.0" width="106.5" height="24.0" rx="12.0" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1" />
+<text x="1243.3" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#334155" text-anchor="middle">方法: TOGAF 4A</text>
+<rect x="1081.2" y="27.0" width="100.8" height="24.0" rx="12.0" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+<text x="1131.6" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#4353ff" text-anchor="middle">视角: 应用架构</text>
+<rect x="28.0" y="102.0" width="1126.0" height="92.0" rx="8.0" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.3" filter="url(#card-shadow)" />
+<line x1="174.0" y1="112.0" x2="174.0" y2="184.0" stroke="#bfdbfe" stroke-width="1.2" />
+<rect x="42.0" y="116.0" width="28.0" height="22.0" rx="5.0" fill="#1d4ed8" />
+<text x="56.0" y="130.7" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">01</text>
+<text x="42.0" y="156.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">展现与消费层</text>
+<text x="42.0" y="174.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#64748b" text-anchor="start">· 不主责业务实体</text>
+<text x="42.0" y="188.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#64748b" text-anchor="start">· 统一交互与接入</text>
+<rect x="188.0" y="118.0" width="560.0" height="58.0" rx="5.0" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.0" />
+<rect x="195.0" y="123.0" width="42.0" height="15.0" rx="3.0" fill="#f1f5f9" />
+<text x="216.0" y="133.3" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#1d4ed8" text-anchor="middle">APP-09</text>
+<text x="242.0" y="134.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10.3" font-weight="600" fill="#0f172a" text-anchor="start">企业管理控制台前端 (web-admin)</text>
+<text x="195.0" y="170.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="400" fill="#64748b" text-anchor="start">支撑 CAP-01..08 · 主责实体：无（消费层）</text>
+<rect x="764.0" y="118.0" width="376.0" height="58.0" rx="5.0" fill="#fefce8" stroke="#b4530966" stroke-width="1.0" stroke-dasharray="4,3" />
+<rect x="771.0" y="123.0" width="36.0" height="15.0" rx="3.0" fill="#f1f5f9" />
+<text x="789.0" y="133.3" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#b45309" text-anchor="middle">EXT</text>
+<text x="812.0" y="134.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10.3" font-weight="600" fill="#0f172a" text-anchor="start">外部接入业务应用 / 服务</text>
+<text x="771.0" y="170.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="400" fill="#64748b" text-anchor="start">系统边界外 · 通过统一接口与单点凭据接入</text>
+<line x1="340.0" y1="194.0" x2="340.0" y2="212.0" stroke="#1d4ed8" stroke-width="1.8" fill="none" marker-end="url(#arrow-sky)" />
+<line x1="830.0" y1="194.0" x2="830.0" y2="212.0" stroke="#b45309" stroke-width="1.8" fill="none" stroke-dasharray="4,3" marker-end="url(#arrow-amber)" />
+<rect x="28.0" y="214.0" width="1126.0" height="294.0" rx="8.0" fill="#fefce8" stroke="#fde68a" stroke-width="1.3" filter="url(#card-shadow)" />
+<line x1="174.0" y1="224.0" x2="174.0" y2="498.0" stroke="#fde68a" stroke-width="1.2" />
+<rect x="42.0" y="228.0" width="28.0" height="22.0" rx="5.0" fill="#b45309" />
+<text x="56.0" y="242.7" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">02</text>
+<text x="42.0" y="268.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">核心应用组件域</text>
+<text x="42.0" y="286.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#64748b" text-anchor="start">· 按能力切分边界</text>
+<text x="42.0" y="300.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#64748b" text-anchor="start">· ENT 唯一主责</text>
+<rect x="188.0" y="224.0" width="469.0" height="130.0" rx="7.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="198.0" y="234.0" width="3.5" height="13.0" rx="1.5" fill="#1d4ed8" />
+<text x="207.0" y="245.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="start">组织与同步子域</text>
+<rect x="198.0" y="255.0" width="219.5" height="91.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="198.0" y="255.0" width="219.5" height="4.0" rx="2.0" fill="#1d4ed8" />
+<rect x="206.0" y="265.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="228.1" y="276.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#1d4ed8" text-anchor="middle">APP-01</text>
+<text x="256.2" y="277.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">组织人员服务</text>
+<rect x="355.5" y="265.0" width="36.0" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="373.5" y="275.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">org</text>
+<text x="206.0" y="297.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">组织树与岗位维护、人员全生命周期管理、基…</text>
+<text x="206.0" y="336.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#1d4ed8" text-anchor="start">主责:</text>
+<rect x="236.0" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#1d4ed8" />
+<text x="257.0" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-01</text>
+<rect x="282.0" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#1d4ed8" />
+<text x="302.9" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-02</text>
+<rect x="327.9" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#1d4ed8" />
+<text x="348.9" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-03</text>
+<rect x="427.5" y="255.0" width="219.5" height="91.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="427.5" y="255.0" width="219.5" height="4.0" rx="2.0" fill="#b45309" />
+<rect x="435.5" y="265.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="457.6" y="276.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#b45309" text-anchor="middle">APP-05</text>
+<text x="485.7" y="277.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">集团目录同步服务</text>
+<rect x="585.0" y="265.0" width="43.7" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="606.8" y="275.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">orgsync</text>
+<text x="435.5" y="297.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">外部目录拉取、抽样预览、组织与人员停用比…</text>
+<text x="435.5" y="336.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#b45309" text-anchor="start">主责:</text>
+<rect x="465.5" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#b45309" />
+<text x="486.5" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-09</text>
+<rect x="671.0" y="224.0" width="469.0" height="130.0" rx="7.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="681.0" y="234.0" width="3.5" height="13.0" rx="1.5" fill="#6d28d9" />
+<text x="690.0" y="245.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="start">身份与准入子域</text>
+<rect x="681.0" y="255.0" width="219.5" height="91.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="681.0" y="255.0" width="219.5" height="4.0" rx="2.0" fill="#6d28d9" />
+<rect x="689.0" y="265.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="711.1" y="276.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-02</text>
+<text x="739.2" y="277.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">身份认证与单点…</text>
+<rect x="838.5" y="265.0" width="36.0" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="856.5" y="275.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">iam</text>
+<text x="689.0" y="297.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">登录/刷新/登出、OIDC 提供方、企业 SSO 接…</text>
+<text x="689.0" y="336.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#6d28d9" text-anchor="start">主责:</text>
+<rect x="719.0" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#6d28d9" />
+<text x="740.0" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-04</text>
+<rect x="765.0" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#6d28d9" />
+<text x="785.9" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-05</text>
+<rect x="810.9" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#6d28d9" />
+<text x="831.9" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-06</text>
+<rect x="910.5" y="255.0" width="219.5" height="91.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="910.5" y="255.0" width="219.5" height="4.0" rx="2.0" fill="#0e7490" />
+<rect x="918.5" y="265.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="940.6" y="276.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#0e7490" text-anchor="middle">APP-04</text>
+<text x="968.7" y="277.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">应用准入与吊销…</text>
+<rect x="1068.0" y="265.0" width="36.0" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="1086.0" y="275.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">dsh</text>
+<text x="918.5" y="297.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">应用准入判定、资源目录授权、基于持久化外…</text>
+<text x="918.5" y="336.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#0e7490" text-anchor="start">主责:</text>
+<rect x="948.5" y="324.0" width="42.0" height="16.0" rx="3.0" fill="#0e7490" />
+<text x="969.5" y="334.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-08</text>
+<rect x="188.0" y="368.0" width="469.0" height="130.0" rx="7.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="198.0" y="378.0" width="3.5" height="13.0" rx="1.5" fill="#047857" />
+<text x="207.0" y="389.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="start">受控扩展子域</text>
+<rect x="198.0" y="399.0" width="449.0" height="91.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="198.0" y="399.0" width="449.0" height="4.0" rx="2.0" fill="#047857" />
+<rect x="206.0" y="409.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="228.1" y="420.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#047857" text-anchor="middle">APP-06</text>
+<text x="256.2" y="421.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">动态模型与台账引擎</text>
+<rect x="585.0" y="409.0" width="36.0" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="603.0" y="419.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">meta</text>
+<text x="206.0" y="441.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">模型定义/发布/固化、受控沙箱默认值与校验、单调业务单号与动态台账读写</text>
+<text x="206.0" y="480.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#047857" text-anchor="start">主责:</text>
+<rect x="236.0" y="468.0" width="42.0" height="16.0" rx="3.0" fill="#047857" />
+<text x="257.0" y="478.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-10</text>
+<rect x="671.0" y="368.0" width="469.0" height="130.0" rx="7.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="681.0" y="378.0" width="3.5" height="13.0" rx="1.5" fill="#4353ff" />
+<text x="690.0" y="389.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="start">智能协作子域</text>
+<rect x="681.0" y="399.0" width="449.0" height="91.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="681.0" y="399.0" width="449.0" height="4.0" rx="2.0" fill="#4353ff" />
+<rect x="689.0" y="409.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="711.1" y="420.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#4353ff" text-anchor="middle">APP-07</text>
+<text x="739.2" y="421.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">铸灵智能协作引擎</text>
+<rect x="1068.0" y="409.0" width="36.0" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="1086.0" y="419.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">agent</text>
+<text x="689.0" y="441.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">模型供应与工具策略管理、多轮会话、崩溃恢复、跨副本取消与原子认领执行</text>
+<text x="689.0" y="480.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#4353ff" text-anchor="start">主责:</text>
+<rect x="719.0" y="468.0" width="42.0" height="16.0" rx="3.0" fill="#4353ff" />
+<text x="740.0" y="478.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-11</text>
+<rect x="1172.0" y="102.0" width="240.0" height="406.0" rx="8.0" fill="#ecfeff" stroke="#a5f3fc" stroke-width="1.3" filter="url(#card-shadow)" />
+<rect x="1172.0" y="102.0" width="240.0" height="5.0" rx="2.5" fill="#0e7490" />
+<rect x="1184.0" y="116.0" width="28.0" height="20.0" rx="5.0" fill="#0e7490" />
+<text x="1198.0" y="129.4" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.8" font-weight="700" fill="#ffffff" text-anchor="middle">03</text>
+<rect x="1338.0" y="116.0" width="57.8" height="20.0" rx="4.0" fill="#ffffff" stroke="#a5f3fc" stroke-width="1" />
+<text x="1366.9" y="129.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="600" fill="#0e7490" text-anchor="middle">横切 01–02</text>
+<text x="1184.0" y="156.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">授权与审计横切</text>
+<rect x="1182.0" y="176.0" width="220.0" height="150.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="1182.0" y="176.0" width="220.0" height="4.0" rx="2.0" fill="#0e7490" />
+<rect x="1190.0" y="186.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="1212.1" y="197.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#0e7490" text-anchor="middle">APP-03</text>
+<text x="1240.2" y="198.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">权限治理与策略…</text>
+<rect x="1340.0" y="186.0" width="36.0" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="1358.0" y="196.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">authz</text>
+<text x="1190.0" y="218.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">权限目录同步、角色/菜单/策略管理、访问计…</text>
+<text x="1190.0" y="316.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#0e7490" text-anchor="start">主责:</text>
+<rect x="1220.0" y="304.0" width="42.0" height="16.0" rx="3.0" fill="#0e7490" />
+<text x="1241.0" y="314.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-07</text>
+<rect x="1182.0" y="342.0" width="220.0" height="150.0" rx="6.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="1182.0" y="342.0" width="220.0" height="4.0" rx="2.0" fill="#334155" />
+<rect x="1190.0" y="352.0" width="44.2" height="17.0" rx="3.0" fill="#f1f5f9" />
+<text x="1212.1" y="363.5" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="600" fill="#334155" text-anchor="middle">APP-08</text>
+<text x="1240.2" y="364.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.2" font-weight="700" fill="#0f172a" text-anchor="start">安全审计服务</text>
+<rect x="1340.0" y="352.0" width="36.0" height="16.0" rx="3.0" fill="#f1f5f9" />
+<text x="1358.0" y="362.9" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.2" font-weight="600" fill="#334155" text-anchor="middle">audit</text>
+<text x="1190.0" y="384.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.2" font-weight="400" fill="#334155" text-anchor="start">事务内同步接收关键操作记录并提供多维审计…</text>
+<text x="1190.0" y="482.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="700" fill="#334155" text-anchor="start">主责:</text>
+<rect x="1220.0" y="470.0" width="42.0" height="16.0" rx="3.0" fill="#334155" />
+<text x="1241.0" y="480.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#ffffff" text-anchor="middle">ENT-12</text>
+<rect x="28.0" y="526.0" width="1384.0" height="272.0" rx="8.0" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.3" filter="url(#card-shadow)" />
+<line x1="174.0" y1="536.0" x2="174.0" y2="788.0" stroke="#c7d2fe" stroke-width="1.2" />
+<rect x="42.0" y="540.0" width="28.0" height="22.0" rx="5.0" fill="#4353ff" />
+<text x="56.0" y="554.7" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">04</text>
+<text x="42.0" y="580.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="13" font-weight="700" fill="#0f172a" text-anchor="start">集成与数据流</text>
+<text x="42.0" y="598.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#64748b" text-anchor="start">· 12 条集成关系</text>
+<text x="42.0" y="612.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#64748b" text-anchor="start">· 均携带传递实体</text>
+<rect x="188.0" y="536.0" width="1210.0" height="252.0" rx="7.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1" />
+<rect x="198.0" y="546.0" width="3.5" height="13.0" rx="1.5" fill="#4353ff" />
+<text x="207.0" y="557.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.4" font-weight="700" fill="#0f172a" text-anchor="start">应用间集成契约矩阵 INT-01 .. INT-12</text>
+<rect x="198.0" y="569.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="204.0" y="575.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="225.0" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-01</text>
+<rect x="254.0" y="575.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="274.8" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-09</text>
+<line x1="306.0" y1="583.0" x2="324.0" y2="583.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="328.0" y="575.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="348.8" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-01</text>
+<text x="578.7" y="586.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-01, ENT-02, ENT-03</text>
+<text x="206.0" y="604.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">HTTP API：组织树、岗位与人员档案读写</text>
+<rect x="198.0" y="619.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="204.0" y="625.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="225.0" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-02</text>
+<rect x="254.0" y="625.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="274.8" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-09</text>
+<line x1="306.0" y1="633.0" x2="324.0" y2="633.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="328.0" y="625.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="348.8" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-02</text>
+<text x="578.7" y="636.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-04, ENT-05, ENT-06</text>
+<text x="206.0" y="654.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">HTTP API：交互登录、刷新、SSO 与凭据管理</text>
+<rect x="198.0" y="669.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="204.0" y="675.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="225.0" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-03</text>
+<rect x="254.0" y="675.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="274.8" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-02</text>
+<line x1="306.0" y1="683.0" x2="324.0" y2="683.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="328.0" y="675.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="348.8" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-01</text>
+<text x="578.7" y="686.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-03</text>
+<text x="206.0" y="704.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">进程内应用端口：登录校验、在职状态与外部身份匹配</text>
+<rect x="198.0" y="719.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="204.0" y="725.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="225.0" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-04</text>
+<rect x="254.0" y="725.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="274.8" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-02</text>
+<line x1="306.0" y1="733.0" x2="324.0" y2="733.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="328.0" y="725.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="348.8" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-04</text>
+<text x="578.7" y="736.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-04, ENT-08</text>
+<text x="206.0" y="754.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">进程内事务回调：登出与重放检测写入吊销外发箱</text>
+<rect x="598.7" y="569.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="604.7" y="575.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="625.6" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-05</text>
+<rect x="654.7" y="575.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="675.5" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-03</text>
+<line x1="706.7" y1="583.0" x2="724.7" y2="583.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="728.7" y="575.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="749.5" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-01</text>
+<text x="979.3" y="586.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-01, ENT-03</text>
+<text x="606.7" y="604.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">适配器端口：读取组织子树与人员状态用于授权判定</text>
+<rect x="598.7" y="619.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="604.7" y="625.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="625.6" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-06</text>
+<rect x="654.7" y="625.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="675.5" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-05</text>
+<line x1="706.7" y1="633.0" x2="724.7" y2="633.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="728.7" y="625.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="749.5" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-01</text>
+<text x="979.3" y="636.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-01, ENT-02, ENT-03, ENT-09</text>
+<text x="606.7" y="654.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">进程内应用服务：拓扑建树与人员同步落库</text>
+<rect x="598.7" y="669.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="604.7" y="675.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="625.6" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-07</text>
+<rect x="654.7" y="675.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="675.5" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-06</text>
+<line x1="706.7" y1="683.0" x2="724.7" y2="683.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="728.7" y="675.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="749.5" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-03</text>
+<text x="979.3" y="686.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-07, ENT-10</text>
+<text x="606.7" y="704.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">进程内应用服务：动态模型发布注册权限端点与数据范围</text>
+<rect x="598.7" y="719.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="604.7" y="725.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="625.6" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-08</text>
+<rect x="654.7" y="725.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="675.5" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-07</text>
+<line x1="706.7" y1="733.0" x2="724.7" y2="733.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="728.7" y="725.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="749.5" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-01</text>
+<text x="979.3" y="736.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-01, ENT-03, ENT-11</text>
+<text x="606.7" y="754.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">受控工具调用：经 OrgAccessService / PersonnelService 执行</text>
+<rect x="999.3" y="569.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="1005.3" y="575.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="1026.3" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-09</text>
+<rect x="1055.3" y="575.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="1076.1" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-07</text>
+<line x1="1107.3" y1="583.0" x2="1125.3" y2="583.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="1129.3" y="575.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="1150.1" y="585.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-06</text>
+<text x="1380.0" y="586.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-10, ENT-11</text>
+<text x="1007.3" y="604.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">受控工具调用：经 MetaService 执行动态台账查询与写入</text>
+<rect x="999.3" y="619.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="1005.3" y="625.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="1026.3" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-10</text>
+<rect x="1055.3" y="625.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="1076.1" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-02</text>
+<line x1="1107.3" y1="633.0" x2="1125.3" y2="633.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="1129.3" y="625.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="1150.1" y="635.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-08</text>
+<text x="1380.0" y="636.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-12</text>
+<text x="1007.3" y="654.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">事务内回调：登录与令牌交换同步写入审计记录</text>
+<rect x="999.3" y="669.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="1005.3" y="675.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="1026.3" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-11</text>
+<rect x="1055.3" y="675.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="1076.1" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-03</text>
+<line x1="1107.3" y1="683.0" x2="1125.3" y2="683.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="1129.3" y="675.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="1150.1" y="685.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-08</text>
+<text x="1380.0" y="686.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-12</text>
+<text x="1007.3" y="704.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">事务内回调：角色与授权变更同步写入审计记录</text>
+<rect x="999.3" y="719.0" width="388.7" height="43.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="1005.3" y="725.0" width="42.0" height="16.0" rx="3.0" fill="#eef2ff" />
+<text x="1026.3" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.0" font-weight="600" fill="#4353ff" text-anchor="middle">INT-12</text>
+<rect x="1055.3" y="725.0" width="41.6" height="16.0" rx="3.0" fill="#f5f3ff" />
+<text x="1076.1" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#6d28d9" text-anchor="middle">APP-07</text>
+<line x1="1107.3" y1="733.0" x2="1125.3" y2="733.0" stroke="#4353ff" stroke-width="1.4" fill="none" marker-end="url(#arrow-indigo)" />
+<rect x="1129.3" y="725.0" width="41.6" height="16.0" rx="3.0" fill="#ecfeff" />
+<text x="1150.1" y="735.8" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.9" font-weight="600" fill="#0e7490" text-anchor="middle">APP-08</text>
+<text x="1380.0" y="736.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="7.6" font-weight="700" fill="#047857" text-anchor="end">ENT-12</text>
+<text x="1007.3" y="754.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.8" font-weight="400" fill="#334155" text-anchor="start">同步回调：智能助手待确认动作执行后写入审计记录</text>
+<rect x="0.0" y="818.0" width="1440.0" height="42.0" rx="0.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<text x="28.0" y="843.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="700" fill="#334155" text-anchor="start">图例：</text>
+<rect x="64.0" y="833.0" width="18.0" height="12.0" rx="2.0" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2" />
+<text x="87.0" y="843.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">基线组件</text>
+<rect x="142.0" y="833.0" width="18.0" height="12.0" rx="2.0" fill="#ffffff" stroke="#b45309" stroke-width="1.2" stroke-dasharray="3,2" />
+<text x="165.0" y="843.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">外部边界 / 可选分区</text>
+<rect x="274.0" y="833.0" width="18.0" height="12.0" rx="2.0" fill="#fefce8" stroke="#fde68a" stroke-width="1.2" />
+<text x="297.0" y="843.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">待决 / 未知项</text>
+<text x="382.0" y="843.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="start">｜  12 个概念实体均仅归属唯一主责 APP，零双写主责</text>
+<text x="1412.0" y="843.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="end">make gen-arch-svgs · make check-arch-docs</text>
+</svg>

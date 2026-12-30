@@ -1,0 +1,44 @@
+{
+  "type": "activity",
+  "code": "UML-ACT-01",
+  "title": "集团组织同步（OrgSync）双熔断审批泳道活动图",
+  "subtitle": "跨角色控制流：拉取快照 → 计算组织/人员停用比例 → 熔断拦截 → 24h 内人工 CAS 审批落库",
+  "refs": ["APP-05", "APP-01", "CAP-05", "ENT-09", "INT-06"],
+  "lanes": [
+    { "id": "trig", "label": "触发方（管理员 / River Cron）", "tone": "sky" },
+    { "id": "svc", "label": "OrgSyncService (APP-05)", "tone": "indigo" },
+    { "id": "db", "label": "PostgreSQL / org (APP-01)", "tone": "emerald" },
+    { "id": "approver", "label": "审批管理员", "tone": "amber" }
+  ],
+  "grid": { "rows": 6, "row_heights": [82, 92, 92, 96, 92, 86] },
+  "nodes": [
+    { "id": "start", "kind": "initial", "at": [0, 0] },
+    { "id": "trigger", "kind": "action", "at": [0, 1], "w": 220, "tone": "sky", "label": "触发目录同步 Run()", "sub": "manual | cron | upload" },
+    { "id": "create_run", "kind": "action", "at": [1, 0], "w": 240, "tone": "indigo", "label": "创建 SyncRun (running)", "sub": "Fetch(cfg) 拉取上游快照" },
+    { "id": "diff", "kind": "action", "at": [1, 1], "w": 240, "tone": "indigo", "label": "computeDiff 计算差异", "sub": "组织 & 人员双停用比例" },
+    { "id": "dec_hit", "kind": "decision", "at": [1, 2], "tone": "amber", "label": "ThresholdHit?" },
+    { "id": "save_pending", "kind": "action", "at": [2, 2], "w": 230, "tone": "amber", "label": "保存 pending_approval", "sub": "挂起并持久化 Snapshot" },
+    { "id": "review", "kind": "action", "at": [3, 2], "w": 220, "tone": "amber", "label": "人工复核差异报告", "sub": "核对停用组织与人员明细" },
+    { "id": "dec_ok", "kind": "decision", "at": [3, 3], "tone": "amber", "label": "批准且未超24h?" },
+    { "id": "claim", "kind": "action", "at": [2, 3], "w": 230, "tone": "emerald", "label": "ClaimPendingRun CAS", "sub": "防重复并发审批执行" },
+    { "id": "apply", "kind": "action", "at": [2, 4], "w": 230, "tone": "emerald", "label": "applySnapshot 落库", "sub": "拓扑建树 + 人员状态同步" },
+    { "id": "complete", "kind": "action", "at": [1, 5], "w": 240, "tone": "emerald", "label": "标记 completed", "sub": "记录 approved_by 与游标" },
+    { "id": "reject_exp", "kind": "action", "at": [3, 4], "w": 220, "tone": "rose", "label": "拒绝或超期拦截", "sub": "返回 409 / 触发新同步" },
+    { "id": "end", "kind": "final", "at": [0, 5], "label": "结束" }
+  ],
+  "edges": [
+    { "from": "start", "to": "trigger" },
+    { "from": "trigger", "to": "create_run", "from_side": "right", "to_side": "left" },
+    { "from": "create_run", "to": "diff" },
+    { "from": "diff", "to": "dec_hit" },
+    { "from": "dec_hit", "to": "save_pending", "from_side": "right", "to_side": "left", "label": "[是 · 触发熔断]" },
+    { "from": "dec_hit", "to": "apply", "from_side": "bottom", "to_side": "left", "label": "[否 · 未超阈值]", "label_dy": -40 },
+    { "from": "save_pending", "to": "review", "from_side": "right", "to_side": "left" },
+    { "from": "review", "to": "dec_ok" },
+    { "from": "dec_ok", "to": "claim", "from_side": "left", "to_side": "right", "label": "[批准]" },
+    { "from": "dec_ok", "to": "reject_exp", "label": "[超期/拒绝]" },
+    { "from": "claim", "to": "apply", "label": "[claimed]" },
+    { "from": "apply", "to": "complete", "from_side": "bottom", "to_side": "right" },
+    { "from": "complete", "to": "end", "from_side": "left", "to_side": "right" }
+  ]
+}

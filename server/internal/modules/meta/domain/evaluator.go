@@ -85,6 +85,9 @@ func checkSafeAST(n ast.Node) error {
 	}
 }
 
+// SeqFunc returns the next monotonically increasing sequence number for a (prefix, dayKey) pair.
+type SeqFunc func(prefix, dayKey string) (int64, error)
+
 // PrepareAndValidateRecord applies default_expr on create, normalizes/coerces field types,
 // checks constraints (required, min, max, pattern, enum), and runs sandboxed validation rules.
 func PrepareAndValidateRecord(
@@ -93,6 +96,7 @@ func PrepareAndValidateRecord(
 	existing map[string]any,
 	p principal.Principal,
 	isCreate bool,
+	seqFn ...SeqFunc,
 ) (map[string]any, error) {
 	out := make(map[string]any, len(def.Fields))
 	for k, v := range existing {
@@ -103,6 +107,9 @@ func PrepareAndValidateRecord(
 	}
 
 	env := buildEvalEnv(out, p)
+	if len(seqFn) > 0 && seqFn[0] != nil {
+		env["__seq__"] = seqFn[0]
+	}
 
 	// 1. Evaluate defaults on create if missing or empty
 	if isCreate {
@@ -392,7 +399,7 @@ func evalAST(n ast.Expr, env map[string]any) (any, error) {
 			}
 			args = append(args, v)
 		}
-		return evalBuiltin(fn, args)
+		return evalBuiltin(fn, args, env)
 	}
 	return nil, fmt.Errorf("unsupported AST node %T", n)
 }
@@ -455,7 +462,7 @@ func evalBinary(op token.Token, lv, rv any) (any, error) {
 	return nil, nil
 }
 
-func evalBuiltin(name string, args []any) (any, error) {
+func evalBuiltin(name string, args []any, env map[string]any) (any, error) {
 	now := time.Now().UTC()
 	switch name {
 	case "now":
@@ -469,8 +476,18 @@ func evalBuiltin(name string, args []any) (any, error) {
 		if len(args) > 0 && fmt.Sprint(args[0]) != "" {
 			prefix = strings.ToUpper(fmt.Sprint(args[0]))
 		}
+		dayKey := now.Format("060102")
+		if env != nil {
+			if fn, ok := env["__seq__"].(SeqFunc); ok && fn != nil {
+				n, err := fn(prefix, dayKey)
+				if err != nil {
+					return nil, err
+				}
+				return fmt.Sprintf("%s-%s-%04d", prefix, dayKey, n), nil
+			}
+		}
 		n := atomic.AddUint64(&seqCounter, 1)
-		return fmt.Sprintf("%s-%s-%04d", prefix, now.Format("060102"), n%10000), nil
+		return fmt.Sprintf("%s-%s-%04d", prefix, dayKey, n), nil
 	case "len":
 		if len(args) == 0 || args[0] == nil {
 			return 0.0, nil

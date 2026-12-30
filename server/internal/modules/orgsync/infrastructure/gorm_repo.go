@@ -151,6 +151,13 @@ func (r *GormOrgSyncRepo) UpdateRun(ctx context.Context, run *domain.SyncRun) er
 	return uow.DBFromContext(ctx, r.db).Save(&po).Error
 }
 
+func (r *GormOrgSyncRepo) ClaimPendingRun(ctx context.Context, tenantID, runID string) (bool, error) {
+	res := uow.DBFromContext(ctx, r.db).Model(&syncRunPO{}).
+		Where("tenant_id = ? AND id = ? AND status = ?", tenantID, runID, "pending_approval").
+		Update("status", "applying")
+	return res.RowsAffected == 1, res.Error
+}
+
 func (r *GormOrgSyncRepo) FindRunByID(ctx context.Context, tenantID, id string) (*domain.SyncRun, error) {
 	var po syncRunPO
 	err := uow.DBFromContext(ctx, r.db).Where("tenant_id = ? AND id = ?", tenantID, id).First(&po).Error

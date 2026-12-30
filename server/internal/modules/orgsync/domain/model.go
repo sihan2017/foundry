@@ -185,8 +185,9 @@ type DiffReport struct {
 	Orgs          DiffEntityCounts `json:"orgs"`
 	Positions     DiffEntityCounts `json:"positions"`
 	Users         DiffEntityCounts `json:"users"`
-	DisabledRatio float64          `json:"disabled_ratio"`
-	ThresholdHit  bool             `json:"threshold_hit"`
+	DisabledRatio    float64          `json:"disabled_ratio"`
+	OrgDisabledRatio float64          `json:"org_disabled_ratio"`
+	ThresholdHit     bool             `json:"threshold_hit"`
 	Items         []DiffItem       `json:"items"`
 }
 
@@ -222,6 +223,12 @@ type Preview struct {
 	MembershipsSkipped bool          `json:"memberships_skipped"`
 }
 
+// DirectorySource fetches organization/user snapshots from an external directory API.
+type DirectorySource interface {
+	Sample(ctx context.Context, cfg SyncConfig, limit int) (*SyncSnapshot, error)
+	Fetch(ctx context.Context, cfg SyncConfig) (*SyncSnapshot, error)
+}
+
 type Repository interface {
 	ListConfigs(ctx context.Context, tenantID string) ([]SyncConfig, error)
 	FindConfigByID(ctx context.Context, tenantID, id string) (*SyncConfig, error)
@@ -230,6 +237,7 @@ type Repository interface {
 
 	CreateRun(ctx context.Context, run *SyncRun) error
 	UpdateRun(ctx context.Context, run *SyncRun) error
+	ClaimPendingRun(ctx context.Context, tenantID, runID string) (bool, error)
 	FindRunByID(ctx context.Context, tenantID, id string) (*SyncRun, error)
 	ListRuns(ctx context.Context, tenantID, configID string, limit int) ([]SyncRun, error)
 }

@@ -24,10 +24,8 @@ redis:
   db: 0
 
 # Driver selections (empty = inherit from top-level `mode`).
-# standalone defaults: cache=memory, kv=postgres, ratelimit=memory, eventbus=memory, locker=postgres
+# standalone defaults: kv=postgres, ratelimit=memory, eventbus=memory
 # distributed defaults: all redis
-cache:
-  driver: ""
 kv:
   driver: ""
 ratelimit:
@@ -35,8 +33,6 @@ ratelimit:
   requests_per_sec: 100
   burst: 200
 eventbus:
-  driver: ""
-locker:
   driver: ""
 
 web:
@@ -62,4 +58,7 @@ gateway:
 # Built-in Foundry Agent powered by CloudWeGo Eino.
 # Model providers, API keys (encrypted in PG), Eino parameters & fallback routing are configured in the Platform UI (/ai-models).
 agent:
+  # Optional dedicated secret for encrypting persisted LLM API keys.
+  # Falls back to auth.op_crypto_secret when empty.
+  secret_key: ""
   max_steps: 5

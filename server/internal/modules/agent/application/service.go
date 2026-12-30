@@ -2,7 +2,9 @@ package application
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"sort"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	"github.com/zhoujian/go-react-admin/server/internal/modules/agent/domain"
 	authzdomain "github.com/zhoujian/go-react-admin/server/internal/modules/authz/domain"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/apperr"
+	"github.com/zhoujian/go-react-admin/server/internal/shared/events"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/principal"
 )
 
@@ -155,6 +158,7 @@ type Service struct {
 	discoverer   domain.ModelDiscoverer
 	authz        PermissionChecker
 	audit        AuditRecorder
+	bus          events.Bus
 	maxSteps     int
 
 	mu       sync.Mutex
@@ -169,6 +173,29 @@ func (s *Service) SetToolPolicyRepository(repo domain.ToolPolicyRepository) {
 
 func (s *Service) SetSessionRepository(repo domain.SessionRepository) {
 	s.sessionRepo = repo
+}
+
+func (s *Service) SetEventBus(bus events.Bus) {
+	s.bus = bus
+	if bus != nil {
+		bus.Subscribe("agent.run.cancel", func(_ context.Context, evt events.Event) error {
+			var p struct {
+				SessionID string `json:"session_id"`
+			}
+			if err := json.Unmarshal(evt.Payload, &p); err != nil || p.SessionID == "" {
+				return nil
+			}
+			s.cancelLocalRun(p.SessionID)
+			return nil
+		})
+	}
+}
+
+func (s *Service) RecoverStaleRuns(ctx context.Context) (int64, error) {
+	if s.sessionRepo == nil {
+		return 0, nil
+	}
+	return s.sessionRepo.RecoverStaleRuns(ctx)
 }
 
 func (s *Service) SetModelDiscoverer(d domain.ModelDiscoverer) {
@@ -1645,20 +1672,54 @@ func (s *Service) ConfirmAction(ctx context.Context, p principal.Principal, acti
 	if err != nil {
 		return nil, err
 	}
+	s.mu.Lock()
 	if act.Status != domain.ActionPending {
+		s.mu.Unlock()
 		return nil, apperr.BadRequest("该操作已处理，无法重复确认")
+	}
+	act.Status = domain.ActionExecuting
+	s.mu.Unlock()
+
+	revertPending := func() {
+		s.mu.Lock()
+		if act.Status == domain.ActionExecuting {
+			act.Status = domain.ActionPending
+		}
+		s.mu.Unlock()
 	}
 
 	tool, ok := s.registry.Get(act.ToolName)
 	if !ok {
+		revertPending()
 		return nil, apperr.NotFound("工具不存在")
 	}
 	if !s.canUseTool(ctx, p, tool) {
+		revertPending()
 		return nil, apperr.Forbidden("当前账号无权执行该工具操作")
+	}
+
+	if s.sessionRepo != nil {
+		claimed, claimErr := s.sessionRepo.ClaimPendingAction(ctx, p.EffectiveTenant(), actionID)
+		if claimErr != nil {
+			revertPending()
+			return nil, claimErr
+		}
+		if !claimed {
+			return nil, apperr.Conflict("该操作已处理或正在执行，无法重复确认")
+		}
 	}
 
 	out, execErr := tool.Execute(ctx, p, act.Arguments)
 	if execErr != nil {
+		revertPending()
+		if s.sessionRepo != nil {
+			s.mu.Lock()
+			reverted := *act
+			s.mu.Unlock()
+			if err := s.sessionRepo.UpdatePendingAction(ctx, &reverted); err != nil {
+				slog.WarnContext(ctx, "failed to revert pending action status", "action_id", act.ID, "error", err)
+			}
+		}
 		return nil, execErr
 	}
 
@@ -1670,7 +1731,12 @@ func (s *Service) ConfirmAction(ctx context.Context, p principal.Principal, acti
 
 	hasRemainingPending := false
 	if s.sessionRepo != nil {
-		_ = s.sessionRepo.UpdatePendingAction(ctx, &copied)
+		if err := s.sessionRepo.UpdatePendingAction(ctx, &copied); err != nil {
+			slog.WarnContext(ctx, "failed to update pending action status", "action_id", copied.ID, "error", err)
+		}
+		s.mu.Lock()
+		delete(s.actions, actionID)
+		s.mu.Unlock()
 		s.syncMessageToolTraceAfterAction(ctx, p, copied, "ok", truncateRunes(out, 160))
 		hasRemainingPending = s.syncSessionApprovalStatus(ctx, p, copied.SessionID)
 	}
@@ -1716,7 +1782,12 @@ func (s *Service) RejectAction(ctx context.Context, p principal.Principal, actio
 	s.mu.Unlock()
 
 	if s.sessionRepo != nil {
-		_ = s.sessionRepo.UpdatePendingAction(ctx, &copied)
+		if err := s.sessionRepo.UpdatePendingAction(ctx, &copied); err != nil {
+			slog.WarnContext(ctx, "failed to update pending action status", "action_id", copied.ID, "error", err)
+		}
+		s.mu.Lock()
+		delete(s.actions, actionID)
+		s.mu.Unlock()
 		s.syncMessageToolTraceAfterAction(ctx, p, copied, "error", "用户已取消执行")
 		s.syncSessionApprovalStatus(ctx, p, copied.SessionID)
 	}

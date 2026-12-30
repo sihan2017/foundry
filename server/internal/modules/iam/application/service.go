@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"fmt"
 	"net/url"
@@ -21,7 +22,6 @@ import (
 	authzapp "github.com/zhoujian/go-react-admin/server/internal/modules/authz/application"
 	authzdomain "github.com/zhoujian/go-react-admin/server/internal/modules/authz/domain"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/iam/domain"
-	"github.com/zhoujian/go-react-admin/server/internal/modules/iam/infrastructure"
 	orgapp "github.com/zhoujian/go-react-admin/server/internal/modules/org/application"
 	orgdomain "github.com/zhoujian/go-react-admin/server/internal/modules/org/domain"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/config"
@@ -33,6 +33,7 @@ import (
 	"github.com/zhoujian/go-react-admin/server/pkg/authsdk"
 	"github.com/zitadel/oidc/v3/pkg/op"
 	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/oauth2"
 )
 
 type TokenPair struct {
@@ -48,19 +49,32 @@ type SessionRevocationSink interface {
 	PublishUserRevocation(ctx context.Context, tenantID, userID string) error
 }
 
+type AuditRecorder func(ctx context.Context, tenantID, principalKind, principalID, action, resourceType, resourceID string, detail map[string]any) error
+
+// OPStore decouples IAMService from the concrete OP storage adapter.
+type OPStore interface {
+	op.Storage
+	CompleteAuthRequest(ctx context.Context, authReqID, userID string, authTime time.Time, amr []string) error
+}
+
+// ConnectorBuilder constructs an enterprise SSO adapter from stored configuration.
+type ConnectorBuilder func(cfg domain.SSOConnector) (domain.IdentityConnector, error)
+
 type IAMService struct {
-	cfg         *config.Config
-	repo        domain.IAMRepository
-	users       *orgapp.UserService
-	authz       *authzapp.AuthzService
-	kv          kvstore.Store
-	bus         events.Bus
-	op          *op.Provider
-	storage     *infrastructure.OPStorage
-	verifier    *authsdk.Verifier
-	directories SyncDirectoryReader
-	uow         uow.UnitOfWork
-	revocations SessionRevocationSink
+	cfg            *config.Config
+	repo           domain.IAMRepository
+	users          *orgapp.UserService
+	authz          *authzapp.AuthzService
+	kv             kvstore.Store
+	bus            events.Bus
+	op             *op.Provider
+	storage        OPStore
+	buildConnector ConnectorBuilder
+	verifier       *authsdk.Verifier
+	directories    SyncDirectoryReader
+	uow            uow.UnitOfWork
+	revocations    SessionRevocationSink
+	audit          AuditRecorder
 }
 
 func NewIAMService(
@@ -71,22 +85,20 @@ func NewIAMService(
 	kv kvstore.Store,
 	bus events.Bus,
 	u uow.UnitOfWork,
+	storage OPStore,
+	buildConnector ConnectorBuilder,
 ) *IAMService {
 	svc := &IAMService{
-		cfg:   cfg,
-		repo:  repo,
-		users: users,
-		authz: authz,
-		kv:    kv,
-		bus:   bus,
-		uow:   u,
+		cfg:            cfg,
+		repo:           repo,
+		users:          users,
+		authz:          authz,
+		kv:             kv,
+		bus:            bus,
+		uow:            u,
+		storage:        storage,
+		buildConnector: buildConnector,
 	}
-	svc.storage = infrastructure.NewOPStorage(
-		repo, kv, users, authz,
-		cfg.Auth.AccessTokenTTL,
-		cfg.Auth.RefreshTokenTTL,
-		"/oidc/login?id=",
-	)
 	svc.verifier = authsdk.NewVerifier(authsdk.VerifierConfig{
 		Issuer: cfg.Auth.Issuer,
 		LocalKeyFn: func(ctx context.Context, kid string) (*rsa.PublicKey, error) {
@@ -105,6 +117,14 @@ func (s *IAMService) Verifier() *authsdk.Verifier { return s.verifier }
 func (s *IAMService) Provider() *op.Provider      { return s.op }
 
 func (s *IAMService) SetSessionRevocationSink(sink SessionRevocationSink) { s.revocations = sink }
+func (s *IAMService) SetAuditRecorder(fn AuditRecorder)                   { s.audit = fn }
+
+func (s *IAMService) recordAudit(ctx context.Context, tenantID, principalKind, principalID, action, resourceType, resourceID string, detail map[string]any) error {
+	if s.audit == nil {
+		return nil
+	}
+	return s.audit(ctx, tenantID, principalKind, principalID, action, resourceType, resourceID, detail)
+}
 
 // Bootstrap ensures an active RSA-2048 signing key exists, seeds default OIDC clients, and initializes zitadel OP.
 func (s *IAMService) Bootstrap(ctx context.Context) error {
@@ -170,6 +190,24 @@ func (s *IAMService) generateAndSaveSigningKey(ctx context.Context) (*domain.Sig
 		return nil, err
 	}
 	return sk, nil
+}
+
+// RotateSigningKey deactivates existing active keys and generates a new active RSA-2048 key.
+// Previous keys remain stored so KeySet/ResolvePublicKey continue verifying in-flight tokens until expiry.
+func (s *IAMService) RotateSigningKey(ctx context.Context) (*domain.SigningKey, error) {
+	var next *domain.SigningKey
+	err := s.uow.WithinTx(ctx, func(tx context.Context) error {
+		if err := s.repo.DeactivateSigningKeys(tx); err != nil {
+			return err
+		}
+		var err error
+		next, err = s.generateAndSaveSigningKey(tx)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return next, nil
 }
 
 func (s *IAMService) seedDefaultClients(ctx context.Context) error {
@@ -277,11 +315,18 @@ func (s *IAMService) GetJWKS(ctx context.Context) (jose.JSONWebKeySet, error) {
 	return jose.JSONWebKeySet{Keys: out}, nil
 }
 
-func (s *IAMService) IsTokenRevoked(ctx context.Context, tokenID string) bool {
-	return s.IsCredentialRevoked(ctx, tokenID, "")
+func defaultTenant(tid string) string {
+	if s := strings.TrimSpace(tid); s != "" {
+		return s
+	}
+	return "default"
 }
 
-func (s *IAMService) IsCredentialRevoked(ctx context.Context, tokenID, sessionID string) bool {
+func (s *IAMService) IsTokenRevoked(ctx context.Context, tokenID string) bool {
+	return s.IsCredentialRevoked(ctx, "", tokenID, "")
+}
+
+func (s *IAMService) IsCredentialRevoked(ctx context.Context, tenantID, tokenID, sessionID string) bool {
 	if tokenID != "" {
 		if _, err := s.kv.Get(ctx, "iam:revoked:"+tokenID); err == nil {
 			return true
@@ -290,7 +335,7 @@ func (s *IAMService) IsCredentialRevoked(ctx context.Context, tokenID, sessionID
 	if sessionID == "" {
 		return false
 	}
-	session, err := s.repo.GetLoginSession(ctx, "default", sessionID)
+	session, err := s.repo.GetLoginSession(ctx, defaultTenant(tenantID), sessionID)
 	if err != nil || session == nil || session.Status != "active" || !time.Now().UTC().Before(session.ExpiresAt) {
 		return true
 	}
@@ -318,18 +363,19 @@ func (s *IAMService) Login(ctx context.Context, tenantID, username, password, cl
 	if !u.IsActive() {
 		return nil, nil, apperr.Forbidden("user account is disabled")
 	}
-	_ = s.users.TouchLastLogin(ctx, tenantID, u.ID)
-
-	pair, err := s.issueUserTokenPair(ctx, u, clientID, nil, "")
-	if err != nil {
-		return nil, nil, err
-	}
-	if s.bus != nil {
-		if evt, err := events.New("iam.login", tenantID, map[string]string{
-			"user_id": u.ID, "username": u.Username, "method": "password",
-		}); err == nil {
-			_ = s.bus.Publish(ctx, evt)
+	var pair *TokenPair
+	if err := s.uow.WithinTx(ctx, func(tx context.Context) error {
+		_ = s.users.TouchLastLogin(tx, tenantID, u.ID)
+		var err error
+		pair, err = s.issueUserTokenPair(tx, u, clientID, nil, "")
+		if err != nil {
+			return err
 		}
+		return s.recordAudit(tx, tenantID, "user", u.ID, "iam.login", "iam.session", u.ID, map[string]any{
+			"user_id": u.ID, "username": u.Username, "method": "password",
+		})
+	}); err != nil {
+		return nil, nil, err
 	}
 	return pair, u, nil
 }
@@ -483,54 +529,83 @@ func (s *IAMService) Refresh(ctx context.Context, rawRefresh string) (*TokenPair
 	if err != nil {
 		return nil, err
 	}
-	if rt == nil || rt.Revoked || rt.SessionID == "" || time.Now().UTC().After(rt.ExpiresAt) {
+	if rt == nil || rt.SessionID == "" || time.Now().UTC().After(rt.ExpiresAt) {
 		return nil, apperr.Unauthorized("invalid or expired refresh token")
 	}
-	session, err := s.repo.GetLoginSession(ctx, rt.TenantID, rt.SessionID)
-	if err != nil {
-		return nil, err
-	}
-	if session == nil || session.UserID != rt.UserID || session.Status != "active" || !time.Now().UTC().Before(session.ExpiresAt) {
-		return nil, apperr.Unauthorized("interactive login session is invalid or expired")
-	}
-	// Fail closed: if the old token cannot be revoked, rotation must not
-	// proceed, otherwise two valid refresh tokens would coexist.
-	if err := s.repo.RevokeRefreshToken(ctx, rt.ID); err != nil {
-		return nil, err
+	if rt.Revoked {
+		// Replay detected: revoke the entire login session and all its refresh tokens.
+		_ = s.uow.WithinTx(ctx, func(tx context.Context) error {
+			if err := s.repo.RevokeLoginSession(tx, rt.TenantID, rt.SessionID, time.Now().UTC()); err != nil {
+				return err
+			}
+			if err := s.repo.RevokeSessionRefreshTokens(tx, rt.TenantID, rt.SessionID); err != nil {
+				return err
+			}
+			if s.revocations != nil {
+				if err := s.revocations.PublishSessionRevocation(tx, rt.TenantID, rt.UserID, rt.SessionID); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		return nil, apperr.Unauthorized("refresh token replay detected; session revoked")
 	}
 
-	u, err := s.users.GetByID(ctx, rt.TenantID, rt.UserID)
+	var pair *TokenPair
+	err = s.uow.WithinTx(ctx, func(tx context.Context) error {
+		session, err := s.repo.GetLoginSession(tx, rt.TenantID, rt.SessionID)
+		if err != nil {
+			return err
+		}
+		if session == nil || session.UserID != rt.UserID || session.Status != "active" || !time.Now().UTC().Before(session.ExpiresAt) {
+			return apperr.Unauthorized("interactive login session is invalid or expired")
+		}
+		consumed, err := s.repo.ConsumeRefreshToken(tx, rt.ID)
+		if err != nil {
+			return err
+		}
+		if !consumed {
+			return apperr.Unauthorized("refresh token already rotated")
+		}
+		u, err := s.users.GetByID(tx, rt.TenantID, rt.UserID)
+		if err != nil {
+			return err
+		}
+		if u == nil || !u.IsActive() {
+			return apperr.Unauthorized("user inactive")
+		}
+		pair, err = s.issueUserTokenPair(tx, u, rt.ClientID, rt.Scopes, rt.SessionID)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	if u == nil || !u.IsActive() {
-		return nil, apperr.Unauthorized("user inactive")
-	}
-	return s.issueUserTokenPair(ctx, u, rt.ClientID, rt.Scopes, rt.SessionID)
+	return pair, nil
 }
 
-func (s *IAMService) Logout(ctx context.Context, tokenID, sessionID, rawRefresh string) error {
+func (s *IAMService) Logout(ctx context.Context, tenantID, tokenID, sessionID, rawRefresh string) error {
+	tid := defaultTenant(tenantID)
 	if tokenID != "" {
 		_ = s.kv.Set(ctx, "iam:revoked:"+tokenID, []byte("1"), s.cfg.Auth.AccessTokenTTL)
 	}
 	return s.uow.WithinTx(ctx, func(tx context.Context) error {
 		userID := ""
 		if sessionID != "" {
-			session, err := s.repo.GetLoginSession(tx, "default", sessionID)
+			session, err := s.repo.GetLoginSession(tx, tid, sessionID)
 			if err != nil {
 				return err
 			}
 			if session != nil {
 				userID = session.UserID
 			}
-			if err := s.repo.RevokeLoginSession(tx, "default", sessionID, time.Now().UTC()); err != nil {
+			if err := s.repo.RevokeLoginSession(tx, tid, sessionID, time.Now().UTC()); err != nil {
 				return err
 			}
-			if err := s.repo.RevokeSessionRefreshTokens(tx, "default", sessionID); err != nil {
+			if err := s.repo.RevokeSessionRefreshTokens(tx, tid, sessionID); err != nil {
 				return err
 			}
 			if s.revocations != nil {
-				if err := s.revocations.PublishSessionRevocation(tx, "default", userID, sessionID); err != nil {
+				if err := s.revocations.PublishSessionRevocation(tx, tid, userID, sessionID); err != nil {
 					return err
 				}
 			}
@@ -631,13 +706,11 @@ func (s *IAMService) TokenExchange(ctx context.Context, caller principal.Princip
 	if err != nil {
 		return nil, principal.Principal{}, err
 	}
-	if s.bus != nil {
-		if evt, err := events.New("iam.token_exchange", caller.EffectiveTenant(), map[string]string{
-			"caller_id": caller.ID, "caller_kind": string(caller.Kind),
-			"target_kind": string(in.TargetKind), "subject_id": subjectID,
-		}); err == nil {
-			_ = s.bus.Publish(ctx, evt)
-		}
+	if err := s.recordAudit(ctx, caller.EffectiveTenant(), string(caller.Kind), caller.ID, "iam.token_exchange", "iam.token", subjectID, map[string]any{
+		"caller_id": caller.ID, "caller_kind": string(caller.Kind),
+		"target_kind": string(in.TargetKind), "subject_id": subjectID,
+	}); err != nil {
+		return nil, principal.Principal{}, err
 	}
 	return &TokenPair{
 		AccessToken: tok,
@@ -792,26 +865,44 @@ func (s *IAMService) DeleteSSOConnector(ctx context.Context, tenantID, id string
 	return s.repo.DeleteSSOConnector(ctx, tenantID, id)
 }
 
-func (s *IAMService) StartSSOLogin(ctx context.Context, tenantID, code, redirectURI string) (string, error) {
+type ssoStatePayload struct {
+	Code     string `json:"code"`
+	Verifier string `json:"verifier,omitempty"`
+}
+
+func (s *IAMService) StartSSOLogin(ctx context.Context, tenantID, code, redirectURI string) (string, string, error) {
 	connCfg, err := s.repo.FindSSOConnectorByCode(ctx, tenantID, code)
 	if err != nil || connCfg == nil || !connCfg.Enabled {
-		return "", apperr.NotFound("sso connector not found or disabled")
+		return "", "", apperr.NotFound("sso connector not found or disabled")
 	}
-	adapter, err := infrastructure.BuildConnector(*connCfg)
+	adapter, err := s.buildConnector(*connCfg)
 	if err != nil {
-		return "", apperr.BadRequest(err.Error())
+		return "", "", apperr.BadRequest(err.Error())
 	}
 	state := uuid.NewString()
-	_ = s.kv.Set(ctx, "sso:state:"+state, []byte(code), 10*time.Minute)
-	return adapter.AuthCodeURL(ctx, state, redirectURI)
+	verifier := oauth2.GenerateVerifier()
+	rawState, _ := json.Marshal(ssoStatePayload{Code: code, Verifier: verifier})
+	_ = s.kv.Set(ctx, "sso:state:"+state, rawState, 10*time.Minute)
+	authURL, err := adapter.AuthCodeURL(ctx, state, redirectURI, verifier)
+	if err != nil {
+		return "", "", err
+	}
+	return authURL, state, nil
 }
 
 func (s *IAMService) CompleteSSOCallback(ctx context.Context, tenantID, code, state, authCode, redirectURI string) (*TokenPair, *orgdomain.User, error) {
 	if state == "" {
 		return nil, nil, apperr.BadRequest("missing state")
 	}
-	savedCode, err := s.kv.Get(ctx, "sso:state:"+state)
-	if err != nil || string(savedCode) != code {
+	rawSaved, err := s.kv.Get(ctx, "sso:state:"+state)
+	if err != nil {
+		return nil, nil, apperr.Unauthorized("invalid or expired sso state")
+	}
+	var saved ssoStatePayload
+	if jsonErr := json.Unmarshal(rawSaved, &saved); jsonErr != nil {
+		saved.Code = string(rawSaved)
+	}
+	if saved.Code != code {
 		return nil, nil, apperr.Unauthorized("invalid or expired sso state")
 	}
 	_ = s.kv.Delete(ctx, "sso:state:"+state)
@@ -820,11 +911,11 @@ func (s *IAMService) CompleteSSOCallback(ctx context.Context, tenantID, code, st
 	if err != nil || connCfg == nil || !connCfg.Enabled {
 		return nil, nil, apperr.NotFound("sso connector not found")
 	}
-	adapter, err := infrastructure.BuildConnector(*connCfg)
+	adapter, err := s.buildConnector(*connCfg)
 	if err != nil {
 		return nil, nil, err
 	}
-	extInfo, err := adapter.Exchange(ctx, authCode, redirectURI)
+	extInfo, err := adapter.Exchange(ctx, authCode, redirectURI, saved.Verifier)
 	if err != nil {
 		return nil, nil, apperr.Unauthorized("sso exchange failed: " + err.Error())
 	}
@@ -851,24 +942,16 @@ func (s *IAMService) CompleteSSOCallback(ctx context.Context, tenantID, code, st
 }
 
 // CompleteOIDCLogin authenticates user for an embedded zitadel/oidc AuthRequest and returns the OP callback URL.
-func (s *IAMService) CompleteOIDCLogin(ctx context.Context, authReqID, username, password string) (string, error) {
-	st, err := s.storage.GetAuthRequestState(ctx, authReqID)
-	if err != nil {
-		return "", apperr.NotFound("oidc auth request expired or not found")
-	}
-	u, err := s.users.FindByUsername(ctx, "default", username)
+func (s *IAMService) CompleteOIDCLogin(ctx context.Context, tenantID, authReqID, username, password string) (string, error) {
+	u, err := s.users.FindByUsername(ctx, defaultTenant(tenantID), username)
 	if err != nil || u == nil || !u.CheckPassword(password) {
 		return "", apperr.Unauthorized("invalid username or password")
 	}
 	if !u.IsActive() {
 		return "", apperr.Forbidden("account disabled")
 	}
-	st.UserID = u.ID
-	st.AuthTime = time.Now().UTC()
-	st.AMR = []string{"pwd"}
-	st.IsDone = true
-	if err := s.storage.SaveAuthRequestState(ctx, st); err != nil {
-		return "", err
+	if err := s.storage.CompleteAuthRequest(ctx, authReqID, u.ID, time.Now().UTC(), []string{"pwd"}); err != nil {
+		return "", apperr.NotFound("oidc auth request expired or not found")
 	}
 	return op.AuthCallbackURL(s.op)(ctx, authReqID), nil
 }

@@ -1,0 +1,37 @@
+{
+  "type": "usecase",
+  "code": "UML-UC-01",
+  "title": "Foundry 企业身份、权限与目录同步核心用例图",
+  "subtitle": "表达主要角色（左侧）、外部协作系统（右侧）与系统功能边界内的 «include» / «extend» 关系",
+  "refs": ["CAP-03", "CAP-04", "CAP-05", "ROLE-01", "ROLE-02"],
+  "grid": { "cols": 4, "rows": 4, "row_heights": [112, 112, 112, 112] },
+  "containers": [
+    { "cells": [1, 0, 2, 3], "style": "system", "tone": "sky", "label": "Foundry 企业后台基座系统边界", "sub": "APP-01..08", "dashed": false }
+  ],
+  "nodes": [
+    { "id": "a_admin", "kind": "actor", "at": [0, 0.5], "tone": "indigo", "label": "超级/业务管理员", "sub": "ROLE-01 / 02" },
+    { "id": "a_emp", "kind": "actor", "at": [0, 2.5], "tone": "sky", "label": "企业普通员工", "sub": "ROLE-03" },
+    { "id": "a_hr", "kind": "actor", "at": [3, 0], "tone": "amber", "label": "集团 HR 系统", "sub": "外部主数据源" },
+    { "id": "a_idp", "kind": "actor", "at": [3, 2], "tone": "violet", "label": "企业上游 IdP", "sub": "OIDC / OAuth2" },
+    { "id": "uc_sync", "kind": "usecase", "at": [1, 0], "w": 220, "tone": "amber", "label": "执行集团目录同步", "sub": "OrgSync Run" },
+    { "id": "uc_fetch", "kind": "usecase", "at": [2, 0], "w": 215, "tone": "amber", "label": "拉取快照与双熔断审批", "sub": "Fetch / ApproveRun" },
+    { "id": "uc_policy", "kind": "usecase", "at": [1, 1], "w": 220, "tone": "indigo", "label": "配置角色与数据范围", "sub": "AccessPlan" },
+    { "id": "uc_audit", "kind": "usecase", "at": [2, 1], "w": 215, "tone": "slate", "label": "同事务写入审计日志", "sub": "AuditRecorder" },
+    { "id": "uc_login", "kind": "usecase", "at": [1, 2], "w": 220, "tone": "violet", "label": "交互登录与会话刷新", "sub": "CAS / Refresh" },
+    { "id": "uc_sso", "kind": "usecase", "at": [2, 2], "w": 215, "tone": "violet", "label": "企业 SSO PKCE 单点", "sub": "OIDC / OAuth2" },
+    { "id": "uc_agent", "kind": "usecase", "at": [1, 3], "w": 220, "tone": "emerald", "label": "使用铸灵 AI 助手", "sub": "35 受控工具" },
+    { "id": "uc_confirm", "kind": "usecase", "at": [2, 3], "w": 215, "tone": "emerald", "label": "确认写操作执行", "sub": "ConfirmAction" }
+  ],
+  "edges": [
+    { "from": "a_admin", "to": "uc_sync", "from_side": "right", "to_side": "left" },
+    { "from": "a_admin", "to": "uc_policy", "from_side": "right", "to_side": "left" },
+    { "from": "a_emp", "to": "uc_login", "from_side": "right", "to_side": "left" },
+    { "from": "a_emp", "to": "uc_agent", "from_side": "right", "to_side": "left" },
+    { "from": "uc_fetch", "to": "a_hr", "from_side": "right", "to_side": "left" },
+    { "from": "uc_sso", "to": "a_idp", "from_side": "right", "to_side": "left" },
+    { "from": "uc_sync", "to": "uc_fetch", "kind": "include", "label_dy": -16 },
+    { "from": "uc_policy", "to": "uc_audit", "kind": "include", "label_dy": -16 },
+    { "from": "uc_sso", "to": "uc_login", "kind": "extend", "label_dy": -16 },
+    { "from": "uc_confirm", "to": "uc_agent", "kind": "extend", "label_dy": -16 }
+  ]
+}

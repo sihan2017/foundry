@@ -14,7 +14,6 @@ import (
 	orgapp "github.com/zhoujian/go-react-admin/server/internal/modules/org/application"
 	orgdomain "github.com/zhoujian/go-react-admin/server/internal/modules/org/domain"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/orgsync/domain"
-	"github.com/zhoujian/go-react-admin/server/internal/modules/orgsync/infrastructure"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/scheduler"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/apperr"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/events"
@@ -25,14 +24,14 @@ import (
 const TaskOrgSyncRun = "orgsync.run"
 
 type OrgSyncService struct {
-	repo  domain.Repository
-	orgs  *orgapp.OrgService
-	users *orgapp.UserService
-	authz *authzapp.AuthzService
-	http  *infrastructure.HTTPSource
-	uow   uow.UnitOfWork
-	bus   events.Bus
-	sched *scheduler.Scheduler
+	repo   domain.Repository
+	orgs   *orgapp.OrgService
+	users  *orgapp.UserService
+	authz  *authzapp.AuthzService
+	source domain.DirectorySource
+	uow    uow.UnitOfWork
+	bus    events.Bus
+	sched  *scheduler.Scheduler
 }
 
 func NewOrgSyncService(
@@ -40,19 +39,20 @@ func NewOrgSyncService(
 	orgs *orgapp.OrgService,
 	users *orgapp.UserService,
 	authz *authzapp.AuthzService,
+	source domain.DirectorySource,
 	u uow.UnitOfWork,
 	bus events.Bus,
 	sched *scheduler.Scheduler,
 ) *OrgSyncService {
 	svc := &OrgSyncService{
-		repo:  repo,
-		orgs:  orgs,
-		users: users,
-		authz: authz,
-		http:  infrastructure.NewHTTPSource(),
-		uow:   u,
-		bus:   bus,
-		sched: sched,
+		repo:   repo,
+		orgs:   orgs,
+		users:  users,
+		authz:  authz,
+		source: source,
+		uow:    u,
+		bus:    bus,
+		sched:  sched,
 	}
 	if sched != nil {
 		sched.RegisterTask(TaskOrgSyncRun, func(ctx context.Context, payload json.RawMessage) error {
@@ -165,7 +165,7 @@ func (s *OrgSyncService) Preview(ctx context.Context, tenantID, configID string)
 	if cfg.HTTPConfig.PageSize > 0 {
 		limit = min(limit, cfg.HTTPConfig.PageSize)
 	}
-	snapshot, err := s.http.Sample(ctx, *cfg, limit)
+	snapshot, err := s.source.Sample(ctx, *cfg, limit)
 	if err != nil {
 		return nil, apperr.BadRequest("sync preview failed: " + err.Error())
 	}
@@ -232,7 +232,7 @@ func (s *OrgSyncService) Run(
 
 	snap := overrideSnap
 	if snap == nil {
-		snap, err = s.http.Fetch(ctx, *cfg)
+		snap, err = s.source.Fetch(ctx, *cfg)
 		if err != nil {
 			fin := time.Now().UTC()
 			run.Status = "failed"
@@ -255,11 +255,12 @@ func (s *OrgSyncService) Run(
 
 	run.DiffReport = *diff
 	run.Summary = map[string]any{
-		"orgs_total":      len(snap.Organizations),
-		"positions_total": len(snap.Positions),
-		"users_total":     len(snap.Users),
-		"disabled_ratio":  diff.DisabledRatio,
-		"default_role":    cfg.DefaultRole,
+		"orgs_total":         len(snap.Organizations),
+		"positions_total":    len(snap.Positions),
+		"users_total":        len(snap.Users),
+		"disabled_ratio":     diff.DisabledRatio,
+		"org_disabled_ratio": diff.OrgDisabledRatio,
+		"default_role":       cfg.DefaultRole,
 	}
 
 	if dryRun {
@@ -303,7 +304,7 @@ func (s *OrgSyncService) Run(
 }
 
 // ApproveRun applies a run that was paused in pending_approval due to safety threshold.
-func (s *OrgSyncService) ApproveRun(ctx context.Context, tenantID, runID string) (*domain.SyncRun, error) {
+func (s *OrgSyncService) ApproveRun(ctx context.Context, tenantID, runID, approverID string) (*domain.SyncRun, error) {
 	run, err := s.repo.FindRunByID(ctx, tenantID, runID)
 	if err != nil {
 		return nil, err
@@ -314,17 +315,37 @@ func (s *OrgSyncService) ApproveRun(ctx context.Context, tenantID, runID string)
 	if run.Status != "pending_approval" || run.Snapshot == nil {
 		return nil, apperr.Conflict("run is not awaiting approval")
 	}
+	if !run.StartedAt.IsZero() && time.Since(run.StartedAt) > 24*time.Hour {
+		return nil, apperr.Conflict("orgsync approval snapshot expired; trigger a new sync")
+	}
 	cfg, err := s.repo.FindConfigByID(ctx, tenantID, run.ConfigID)
 	if err != nil || cfg == nil {
 		return nil, apperr.NotFound("orgsync config not found")
 	}
+	claimed, err := s.repo.ClaimPendingRun(ctx, tenantID, runID)
+	if err != nil {
+		return nil, err
+	}
+	if !claimed {
+		return nil, apperr.Conflict("run is not awaiting approval")
+	}
 	if err := s.applySnapshot(ctx, tenantID, cfg, run.Snapshot); err != nil {
+		fin := time.Now().UTC()
+		run.Status = "failed"
+		run.ErrorMsg = err.Error()
+		run.FinishedAt = &fin
+		_ = s.repo.UpdateRun(ctx, run)
 		return nil, err
 	}
 	fin := time.Now().UTC()
 	run.Status = "completed"
 	run.Snapshot = nil
 	run.FinishedAt = &fin
+	if run.Summary == nil {
+		run.Summary = map[string]any{}
+	}
+	run.Summary["approved_by"] = approverID
+	run.Summary["approved_at"] = fin.Format(time.RFC3339)
 	_ = s.repo.UpdateRun(ctx, run)
 	cfg.LastSyncedAt = &fin
 	_ = s.repo.SaveConfig(ctx, cfg)
@@ -339,9 +360,13 @@ func (s *OrgSyncService) computeDiff(ctx context.Context, tenantID, configID str
 		return nil, err
 	}
 	orgByExt := make(map[string]orgdomain.Organization)
+	directoryOrgCount := 0
 	for _, o := range existingOrgs {
 		if o.Source == orgdomain.SourceSync && (o.SyncConfigID == configID || o.SyncConfigID == "") && o.ExternalID != "" {
 			orgByExt[o.ExternalID] = o
+		}
+		if o.Source == orgdomain.SourceSync && o.SyncConfigID == configID && o.Status == orgdomain.StatusActive {
+			directoryOrgCount++
 		}
 	}
 	seenOrgs := make(map[string]struct{})
@@ -399,6 +424,12 @@ func (s *OrgSyncService) computeDiff(ctx context.Context, tenantID, configID str
 			if _, ok := seenOrgs[extID]; !ok && o.SyncConfigID == configID && o.Status == orgdomain.StatusActive {
 				diff.Orgs.Disable++
 				diff.Items = append(diff.Items, domain.DiffItem{Entity: "org", Action: "disable", ExternalID: extID, Name: o.Name})
+			}
+		}
+		if directoryOrgCount > 0 {
+			diff.OrgDisabledRatio = float64(diff.Orgs.Disable) / float64(directoryOrgCount)
+			if threshold > 0 && diff.OrgDisabledRatio > threshold {
+				diff.ThresholdHit = true
 			}
 		}
 	}

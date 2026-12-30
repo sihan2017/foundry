@@ -1,0 +1,32 @@
+{
+  "type": "component",
+  "code": "UML-CMP-01",
+  "title": "权限模块（authz）组件与端口装配图",
+  "subtitle": "UML 2.5 组件视图：展示模块提供/需求端口、bootstrap/app.go 跨模块适配器与数据库制品依赖",
+  "refs": ["APP-03", "APP-01", "APP-08", "INT-05", "INT-11"],
+  "grid": { "cols": 4, "rows": 3, "row_heights": [155, 165, 130] },
+  "containers": [
+    { "cells": [0, 0, 1, 1], "style": "zone", "tone": "indigo", "label": "modules/authz（权限治理组件）", "dashed": false },
+    { "cells": [2, 0, 3, 1], "style": "zone", "tone": "sky", "label": "bootstrap 适配与相邻模块组件", "dashed": true }
+  ],
+  "nodes": [
+    { "id": "http_mw", "kind": "component", "at": [0, 0], "w": 230, "tone": "sky", "label": "authz/interfaces/http", "sub": "RequirePerm / RequireEndpoint" },
+    { "id": "app_svc", "kind": "component", "at": [1, 0], "w": 230, "tone": "indigo", "label": "authz/application", "sub": "AuthzService · AccessPlan" },
+    { "id": "dom_eng", "kind": "component", "at": [0, 1], "w": 230, "tone": "violet", "label": "authz/domain", "sub": "PipelineAuthorizer · Registry" },
+    { "id": "pg_repo", "kind": "component", "at": [1, 1], "w": 230, "tone": "emerald", "label": "authz/infrastructure", "sub": "GormRoleRepo · PolicyRepo" },
+    { "id": "boot_adp", "kind": "component", "at": [2, 0], "w": 230, "tone": "amber", "label": "bootstrap Adapters", "sub": "orgHierarchy / bindingLookup", "dashed": true },
+    { "id": "org_app", "kind": "component", "at": [3, 0], "w": 230, "tone": "sky", "label": "org/application", "sub": "OrgService · PersonnelService" },
+    { "id": "audit_app", "kind": "component", "at": [3, 1], "w": 230, "tone": "slate", "label": "audit/application", "sub": "AuditRecorder（同事务）" },
+    { "id": "pg_db", "kind": "database", "at": [1, 2], "w": 240, "tone": "emerald", "label": "PostgreSQL 17", "sub": "authz_* / sys_audit_logs" }
+  ],
+  "edges": [
+    { "from": "http_mw", "to": "app_svc", "kind": "dependency", "label": "calls" },
+    { "from": "app_svc", "to": "dom_eng", "kind": "dependency", "from_side": "bottom", "to_side": "top", "mid": 272, "label": "evaluates" },
+    { "from": "pg_repo", "to": "dom_eng", "kind": "realization", "label": "implements" },
+    { "from": "boot_adp", "to": "app_svc", "kind": "realization", "label": "injects ports" },
+    { "from": "boot_adp", "to": "org_app", "kind": "dependency", "label": "INT-05" },
+    { "from": "app_svc", "to": "audit_app", "kind": "dependency", "from_side": "bottom", "to_side": "left", "from_off": 55, "via": [[605, 290], [880, 290], [880, 364]], "label": "INT-11 同事务", "label_at": [780, 290] },
+    { "from": "pg_repo", "to": "pg_db", "kind": "dependency", "label": "GORM uow" },
+    { "from": "audit_app", "to": "pg_db", "kind": "dependency", "from_side": "bottom", "to_side": "right", "label": "INSERT" }
+  ]
+}

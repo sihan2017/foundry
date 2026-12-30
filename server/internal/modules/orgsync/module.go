@@ -43,7 +43,7 @@ func NewModule(
 	enableMock bool,
 ) *Module {
 	repo := infrastructure.NewGormOrgSyncRepo(db)
-	svc := application.NewOrgSyncService(repo, orgs, users, authz, u, bus, sched)
+	svc := application.NewOrgSyncService(repo, orgs, users, authz, infrastructure.NewHTTPSource(), u, bus, sched)
 	return &Module{
 		Service: svc,
 		Handler: synchttp.NewHandler(svc, authz, enableMock),

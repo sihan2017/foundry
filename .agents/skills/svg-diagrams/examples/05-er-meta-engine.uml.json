@@ -1,0 +1,121 @@
+{
+  "type": "er",
+  "code": "UML-ERD-01",
+  "title": "动态模型引擎（meta）核心物理表 ER 图",
+  "subtitle": "对应 server/migrations/00001 / 00003 / 00018，展示 JSONB 通用表、固化物理表与单调序列协同",
+  "refs": ["APP-06", "ENT-10", "TECH-02", "TECH-08"],
+  "grid": { "cols": 3, "rows": 2, "row_heights": [290, 210] },
+  "nodes": [
+    {
+      "id": "meta_models",
+      "kind": "entity",
+      "at": [0, 0],
+      "w": 310,
+      "dy": 22,
+      "tone": "emerald",
+      "label": "meta_models",
+      "sub": "模型定义主表",
+      "rows": [
+        { "key": "PK", "name": "id", "type": "VARCHAR(64)" },
+        { "key": "UK", "name": "tenant_id, name", "type": "VARCHAR" },
+        { "name": "storage_strategy", "type": "jsonb | table" },
+        { "name": "table_name", "type": "VARCHAR(128)" },
+        { "name": "schema_def", "type": "JSONB" },
+        { "name": "version / status", "type": "INT / VARCHAR" },
+        { "name": "expose_menu", "type": "BOOLEAN" }
+      ]
+    },
+    {
+      "id": "meta_records",
+      "kind": "entity",
+      "at": [1, 0],
+      "w": 310,
+      "dy": 22,
+      "tone": "sky",
+      "label": "meta_records",
+      "sub": "JSONB 动态台账表",
+      "rows": [
+        { "key": "PK", "name": "id", "type": "VARCHAR(64)" },
+        { "key": "FK", "name": "tenant_id, model_name", "type": "VARCHAR" },
+        { "name": "org_id", "type": "VARCHAR(64)" },
+        { "name": "owner_id", "type": "VARCHAR(64)" },
+        { "name": "data", "type": "JSONB (GIN)" },
+        { "name": "version", "type": "INT" },
+        { "name": "created_at / updated_at", "type": "TIMESTAMPTZ" }
+      ]
+    },
+    {
+      "id": "dyn_table",
+      "kind": "entity",
+      "at": [2, 0],
+      "w": 310,
+      "dy": 22,
+      "tone": "indigo",
+      "label": "dyn_t_<model>",
+      "sub": "物理固化表（可选）",
+      "rows": [
+        { "key": "PK", "name": "id", "type": "VARCHAR(64)" },
+        { "name": "tenant_id", "type": "VARCHAR(64)" },
+        { "name": "org_id / owner_id", "type": "VARCHAR(64)" },
+        { "key": "UK", "name": "c_<unique_field>", "type": "PARTIAL UQ" },
+        { "name": "c_<field>", "type": "TYPED COL" },
+        { "name": "version", "type": "INT" },
+        { "name": "created_at / updated_at", "type": "TIMESTAMPTZ" }
+      ]
+    },
+    {
+      "id": "meta_sequences",
+      "kind": "entity",
+      "at": [1, 1],
+      "w": 330,
+      "tone": "amber",
+      "label": "meta_sequences",
+      "sub": "00018 原子单调序列表",
+      "rows": [
+        { "key": "PK", "name": "tenant_id", "type": "VARCHAR(64)" },
+        { "key": "PK", "name": "prefix", "type": "VARCHAR(64)" },
+        { "key": "PK", "name": "day_key", "type": "VARCHAR(16)" },
+        { "name": "current_val", "type": "BIGINT (UPSERT +1)" }
+      ]
+    },
+    {
+      "id": "note_uq",
+      "kind": "note",
+      "at": [2, 1],
+      "w": 310,
+      "label": "唯一约束：字段 unique=true 时创建部分唯一索引；违反时 pgx 错误码 23505 统一映射为 apperr.Conflict (409)。"
+    }
+  ],
+  "edges": [
+    {
+      "from": "meta_models",
+      "to": "meta_records",
+      "kind": "relation",
+      "from_card": "one",
+      "to_card": "zero_many",
+      "label": "jsonb 策略"
+    },
+    {
+      "from": "meta_models",
+      "to": "dyn_table",
+      "kind": "relation",
+      "from_card": "one",
+      "to_card": "zero_one",
+      "from_side": "top",
+      "to_side": "top",
+      "mid": 146,
+      "label": "table 固化策略（pgx DDL）"
+    },
+    {
+      "from": "meta_models",
+      "to": "meta_sequences",
+      "kind": "relation",
+      "from_card": "one",
+      "to_card": "zero_many",
+      "from_side": "bottom",
+      "to_side": "left",
+      "label": "seq() 业务单号"
+    },
+    { "from": "note_uq", "to": "dyn_table", "kind": "anchor" }
+  ]
+}

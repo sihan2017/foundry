@@ -3,6 +3,7 @@ package authsdk
 import (
 	"context"
 	"crypto/rsa"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -239,7 +240,8 @@ func GinMiddleware(v *Verifier, isRevoked func(ctx context.Context, tokenID, ses
 		// absent or invalid.
 		if v.cfg.GatewayEnabled && (v.cfg.VerifyMode == "gateway" || v.cfg.VerifyMode == "both") {
 			if rawHdr := c.GetHeader(v.cfg.PrincipalHeader); rawHdr != "" &&
-				v.cfg.SharedSecret != "" && c.GetHeader("X-Gateway-Secret") == v.cfg.SharedSecret {
+				v.cfg.SharedSecret != "" &&
+				subtle.ConstantTimeCompare([]byte(c.GetHeader("X-Gateway-Secret")), []byte(v.cfg.SharedSecret)) == 1 {
 				if decoded, err := base64.StdEncoding.DecodeString(rawHdr); err == nil {
 					var p principal.Principal
 					if err := json.Unmarshal(decoded, &p); err == nil && p.ID != "" {

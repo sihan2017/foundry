@@ -183,7 +183,7 @@ dsh:
 	}
 	// Repeating the service operation reuses the deterministic revocation event and unique River job.
 	time.Sleep(2 * time.Millisecond)
-	if err := app.IAM.Service.Logout(ctx, verified.TokenID, verified.SessionID, ""); err != nil {
+	if err := app.IAM.Service.Logout(ctx, verified.EffectiveTenant(), verified.TokenID, verified.SessionID, ""); err != nil {
 		t.Fatal(err)
 	}
 	if got := admissionRequest(t, app, "dsh", access, "", "").Code; got != http.StatusUnauthorized {

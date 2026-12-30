@@ -130,7 +130,7 @@ func (h *Handler) listRuns(c *gin.Context) {
 
 func (h *Handler) approveRun(c *gin.Context) {
 	p := principal.MustFromContext(c.Request.Context())
-	run, err := h.svc.ApproveRun(c.Request.Context(), p.EffectiveTenant(), c.Param("id"))
+	run, err := h.svc.ApproveRun(c.Request.Context(), p.EffectiveTenant(), c.Param("id"), p.ID)
 	if err != nil {
 		response.Fail(c, err)
 		return

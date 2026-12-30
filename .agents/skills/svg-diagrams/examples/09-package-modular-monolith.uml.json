@@ -1,0 +1,39 @@
+{
+  "type": "package",
+  "code": "UML-PKG-01",
+  "title": "后端模块化单体 Go 包依赖图（Package Diagram）",
+  "subtitle": "对应 server/internal/arch_test.go 强制执行的包依赖方向，零白名单豁免",
+  "refs": ["PRIN-01", "APP-01", "APP-03"],
+  "grid": { "cols": 4, "rows": 3, "row_heights": [165, 175, 165] },
+  "containers": [
+    { "cells": [0, 0, 3, 0], "style": "package", "tone": "slate", "label": "server/internal/bootstrap & cmd", "sub": "组合根装配层（唯一允许连接所有 infra 与端口）", "dashed": false },
+    { "cells": [0, 1, 3, 1], "style": "package", "tone": "indigo", "label": "server/internal/modules/<mod>", "sub": "8 个限界上下文统一四层包规范", "dashed": false },
+    { "cells": [0, 2, 2, 2], "style": "package", "tone": "cyan", "label": "server/internal/shared", "sub": "Shared Kernel 共享内核", "dashed": false },
+    { "cells": [3, 2, 3, 2], "style": "package", "tone": "emerald", "label": "server/pkg", "sub": "对外公开 SDK", "dashed": false }
+  ],
+  "nodes": [
+    { "id": "cmd", "kind": "box", "at": [0, 0], "w": 220, "dy": 10, "tone": "slate", "label": "cmd/server & cmd/cli", "sub": "进程入口与命令" },
+    { "id": "boot", "kind": "box", "at": [1.5, 0], "w": 270, "dy": 10, "tone": "indigo", "label": "bootstrap/app.go", "sub": "依赖注入 + 跨模块适配器" },
+    { "id": "arch_t", "kind": "note", "at": [3, 0], "w": 265, "dy": 10, "label": "arch_test.go：强制 domain 禁引 gin/gorm/pgx/eino；application 禁引本模块 infrastructure。" },
+    { "id": "p_http", "kind": "box", "at": [0, 1], "w": 220, "dy": 10, "tone": "sky", "label": "interfaces/http", "sub": "Gin 路由 · DTO · 中间件" },
+    { "id": "p_app", "kind": "box", "at": [1, 1], "w": 220, "dy": 10, "tone": "indigo", "label": "application", "sub": "用例编排 · uow 事务" },
+    { "id": "p_dom", "kind": "box", "at": [2, 1], "w": 220, "dy": 10, "tone": "violet", "label": "domain", "sub": "纯实体 · 领域服务 · 端口" },
+    { "id": "p_inf", "kind": "box", "at": [3, 1], "w": 220, "dy": 10, "tone": "emerald", "label": "infrastructure", "sub": "GORM / pgx / ACL 实现" },
+    { "id": "sh_uow", "kind": "box", "at": [0, 2], "w": 220, "dy": 12, "tone": "cyan", "label": "shared/uow · principal", "sub": "事务单元与统一主体" },
+    { "id": "sh_err", "kind": "box", "at": [1, 2], "w": 220, "dy": 12, "tone": "cyan", "label": "shared/apperr · response", "sub": "错误语义与响应信封" },
+    { "id": "sh_sec", "kind": "box", "at": [2, 2], "w": 220, "dy": 12, "tone": "cyan", "label": "shared/secretbox · events", "sub": "加密密盒与轻量通知" },
+    { "id": "pkg_sdk", "kind": "box", "at": [3, 2], "w": 220, "dy": 12, "tone": "emerald", "label": "pkg/authsdk", "sub": "JWT/Cookie 验签与解析" }
+  ],
+  "edges": [
+    { "from": "cmd", "to": "boot", "kind": "dependency", "label": "«import»" },
+    { "from": "boot", "to": "p_http", "kind": "dependency", "from_side": "bottom", "to_side": "top", "from_off": -40, "mid": 290, "label": "wires", "label_at": [450, 290] },
+    { "from": "boot", "to": "p_inf", "kind": "dependency", "from_side": "bottom", "to_side": "top", "from_off": 40, "mid": 290, "label": "wires", "label_at": [990, 290] },
+    { "from": "p_http", "to": "p_app", "kind": "dependency", "label": "«use»" },
+    { "from": "p_app", "to": "p_dom", "kind": "dependency", "label": "«use»" },
+    { "from": "p_inf", "to": "p_dom", "kind": "realization", "label": "DIP" },
+    { "from": "p_app", "to": "sh_uow", "kind": "dependency", "from_side": "bottom", "to_side": "top", "from_off": -30, "mid": 448, "label": "«import»" },
+    { "from": "p_dom", "to": "sh_err", "kind": "dependency", "from_side": "bottom", "to_side": "top", "from_off": -30, "mid": 448, "label": "«import»" },
+    { "from": "p_inf", "to": "sh_sec", "kind": "dependency", "from_side": "bottom", "to_side": "top", "from_off": -30, "mid": 448, "label": "«import»" },
+    { "from": "p_http", "to": "pkg_sdk", "kind": "dependency", "from_side": "bottom", "to_side": "top", "mid": 465, "label": "验签复用", "label_at": [720, 465] }
+  ]
+}

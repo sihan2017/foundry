@@ -1,5 +1,7 @@
 # 认证与授权设计
 
+> 关联 4A 架构基线：[架构仓库](architecture/README.md) · [应用架构](architecture/03-application-architecture.md) · [技术架构](architecture/04a-technology-architecture.md)
+
 ## 1. 单应用统一账号 + 内置三角色
 - 后台管理与未来用户端共用 `sys_users` 表，不引入易混淆的 `user_type` 或多应用接入（如 Casdoor 模式）。
 - 内置角色：
@@ -23,12 +25,12 @@
 
 **有效权限** = `主体角色权限 ∩ Token Scopes ∩ 委托方权限 ∩ 约束条件`。每次判定均返回可解释的 `Decision`（含逐阶段 `Trace`），可在后台“权限模拟器”直接调试。
 
-### 人员作用域与权限中心
+### 作用域与权限中心
 
-人员端点使用 `AccessPlan`。每条生效绑定同时匹配接口权限与动作权限，数据范围再与绑定的组织上限取交集。不同绑定按动作合并，字段权限按记录评估。永久超管使用权限中心维护角色、菜单及逐条角色绑定。导航和页面准入分别由 `/me/permissions` 的 `menus` 和 `page_access` 返回。接口、迁移及验收用例见[企业权限中心落地方案](05-enterprise-authz-rollout.md)。
+人员端点、`org.organization.{create,update,delete}` 组织写端点以及动态台账接口统一使用 `ScopeManaged` + `RequireEndpoint` + `AccessPlan`（旧版 `Filter` 已移除，权限模拟器也基于 `AccessPlan` 投影）。每条生效绑定同时匹配接口权限与动作权限，数据范围再与绑定的组织上限取交集。不同绑定按动作合并，字段权限按记录评估。永久超管使用权限中心维护角色、菜单及逐条角色绑定。导航和页面准入分别由 `/me/permissions` 的 `menus` 和 `page_access` 返回。接口、迁移及验收用例见[企业权限中心落地方案](05-enterprise-authz-rollout.md)。
 
 ## 3. 双向 OIDC / OAuth2 与 `pkg/authsdk`
-- **作为 OP**：内嵌 `zitadel/oidc/v3`，RSA-2048 密钥持久化在 `iam_signing_keys`，提供 `/.well-known/openid-configuration`、`/.well-known/jwks.json`、Authorization Code + PKCE、`client_credentials`、Refresh Token 轮换与 `/api/v1/auth/token-exchange`。
+- **作为 OP**：内嵌 `zitadel/oidc/v3`，RSA-2048 签名私钥经共享 `shared/secretbox`（AES-256-GCM，`enc:v1:` 前缀）加密持久化在 `iam_signing_keys`（兼容历史明文 PEM 平滑读取），并提供 `RotateSigningKey` 事务轮换（保留旧公钥供在途令牌验签）；提供 `/.well-known/openid-configuration`、`/.well-known/jwks.json`、Authorization Code + PKCE、`client_credentials`、Refresh Token 单次消费 CAS 轮换与重放吊销整会话、`/api/v1/auth/token-exchange`。
 - **作为 RP**：通过 `IdentityConnector` 接入标准 OIDC 与 OAuth2 提供方（如企微、钉钉、飞书等），按 `external_id` 匹配连接器绑定目录中已同步的账号。
 
 ## 4. 企业 SSO 连接器（RP）配置能力
@@ -40,7 +42,7 @@
   - `userinfo_token_in: query`（`userinfo_token_param` 默认 `access_token`）—— userinfo 令牌走查询参数而非 Bearer 头；
   - `userinfo_success_path` / `userinfo_success_value` —— 业务成功码校验（如 `code = 0`）；
   - `claim_sub` / `claim_username` / `claim_name` / `claim_email` / `claim_external_id` / `claim_phone` / `claim_avatar_url` —— 点路径 claim 映射（如 `data.uniqueNo`）。
-- **登录流程**：`GET /api/v1/auth/sso/:code/login` 跳转上游 → 上游回调 `GET /api/v1/auth/sso/:code/callback` → 校验 state、换取令牌、拉取 userinfo、按 `iam_external_identities` 绑定或 `external_id` 自动关联 → 302 到前端 `/auth/sso-callback`（令牌走 URL fragment，不落服务端日志）。`?mode=json` 保留 JSON 行为供 API 调用方使用。
+- **登录流程**：`GET /api/v1/auth/sso/:code/login` 生成随机 `state` 与 PKCE `S256` 校验码（`code_verifier` 写入 KV），浏览器模式同时写入 HttpOnly `gra_sso_state` Cookie 并跳转上游 → 上游回调 `GET /api/v1/auth/sso/:code/callback` 时常量时间校验并清除 Cookie、校验 KV state、携带 PKCE verifier 换取令牌、拉取 userinfo、按 `iam_external_identities` 绑定或 `external_id` 自动关联 → 写入 HttpOnly 访问/刷新 Cookie 并 302 到前端 `/admin/auth/sso-callback`（令牌不再通过 URL 传递）。`?mode=json` 保留 JSON 行为供 API 调用方使用。
 - **自动关联契约**：连接器的 `claim_external_id` 须匹配组织同步写入的 `sys_users.external_id`（例如连接器 claim 中的 subject 字段与目录 `id` 对齐），且账号的 `sync_config_id` 须与连接器绑定的同步目录一致。已有登录绑定的账号同样校验目录归属。
 
 从目录绑定功能上线前的版本升级时，旧连接器和旧同步记录的目录字段初始为空。在「企业 SSO」为连接器选择对应的同步目录，再到「组织与人员同步」对该配置执行正式同步，给已同步的人员和组织补齐目录归属。自注册关闭时，完成这两步后该目录的员工即可通过 SSO 登录。

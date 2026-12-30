@@ -215,4 +215,5 @@ type DynamicRepository interface {
 	DeleteRecord(ctx context.Context, def ModelDef, tenantID, id string, expectedVersion int) error
 	QueryRecords(ctx context.Context, def ModelDef, q RecordQuery) ([]Record, int64, error)
 	CountRecordsByModel(ctx context.Context, tenantID string, models []ModelDef) (map[string]int64, error)
+	NextSeq(ctx context.Context, tenantID, prefix, dayKey string) (int64, error)
 }

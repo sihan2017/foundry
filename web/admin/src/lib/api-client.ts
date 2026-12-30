@@ -38,7 +38,7 @@ function baseConfig() {
   }
 }
 
-export const apiClient = axios.create(baseConfig())
+const apiClient = axios.create(baseConfig())
 const refreshClient = axios.create(baseConfig())
 let refreshRequest: Promise<unknown> | null = null
 

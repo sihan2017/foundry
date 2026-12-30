@@ -29,7 +29,7 @@ func RegisterPermissions(reg *authzdomain.Registry) {
 		authzdomain.PermissionDef{Code: "menu:orgs", Name: "组织架构", Type: authzdomain.PermMenu, ResourceType: "org.organization", ParentCode: "menu:org", MenuPath: "/orgs", MenuIcon: "Network", SortOrder: 12, TitleKey: "nav.orgs", PageRequires: "api:org.organization.tree"},
 		authzdomain.PermissionDef{Code: "org:user:write", Name: "管理用户", Type: authzdomain.PermAction, ResourceType: "org.user", ParentCode: "menu:users", SortOrder: 102},
 		authzdomain.PermissionDef{Code: "org:org:read", Name: "查看组织与岗位", Type: authzdomain.PermAction, ResourceType: "org.organization", ParentCode: "menu:orgs", SortOrder: 103},
-		authzdomain.PermissionDef{Code: "org:org:write", Name: "管理组织与岗位", Type: authzdomain.PermAction, ResourceType: "org.organization", ParentCode: "menu:orgs", SortOrder: 104},
+		authzdomain.PermissionDef{Code: "org:org:write", Name: "管理组织与岗位", Type: authzdomain.PermAction, ResourceType: "org.organization", ParentCode: "menu:orgs", SortOrder: 104, ScopeOptions: []authzdomain.DataScope{authzdomain.ScopeOrgOnly, authzdomain.ScopeOrgAndChildren, authzdomain.ScopeCustomOrgs, authzdomain.ScopeAll}},
 	)
 	registerPersonnelPermissions(reg)
 	registerPageResources(reg)

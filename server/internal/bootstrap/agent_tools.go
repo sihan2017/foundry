@@ -139,6 +139,10 @@ type transferUserToolInput struct {
 }
 
 func registerOrgTools(a *App, reg *agentdomain.ToolRegistry, personnelSvc *orgapp.PersonnelService) {
+	var orgAccess *orgapp.OrgAccessService
+	if a != nil && a.Orgs != nil && a.Authz != nil {
+		orgAccess = orgapp.NewOrgAccessService(a.Orgs.Orgs, a.Authz.Service)
+	}
 	agentdomain.RegisterTypedTool(reg, agentdomain.TypedToolMeta{
 		Name:         "get_org_overview",
 		Title:        "查询集团组织与人员概览",
@@ -260,7 +264,7 @@ func registerOrgTools(a *App, reg *agentdomain.ToolRegistry, personnelSvc *orgap
 			}
 			leaderID = &resolved
 		}
-		created, err := a.Orgs.Orgs.CreateOrg(ctx, orgapp.CreateOrgInput{
+		created, err := orgAccess.Create(ctx, p, orgapp.CreateOrgInput{
 			TenantID:    tid,
 			ParentID:    parentID,
 			Code:        strings.TrimSpace(in.Code),
@@ -317,7 +321,7 @@ func registerOrgTools(a *App, reg *agentdomain.ToolRegistry, personnelSvc *orgap
 			st := orgdomain.Status(v)
 			req.Status = &st
 		}
-		updated, err := a.Orgs.Orgs.UpdateOrg(ctx, req)
+		updated, err := orgAccess.Update(ctx, p, req)
 		if err != nil {
 			return "", err
 		}
@@ -338,7 +342,7 @@ func registerOrgTools(a *App, reg *agentdomain.ToolRegistry, personnelSvc *orgap
 		if err != nil {
 			return "", err
 		}
-		if err := a.Orgs.Orgs.DeleteOrg(ctx, tid, id); err != nil {
+		if err := orgAccess.Delete(ctx, p, tid, id); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("已删除组织节点（ID：%s）。", id), nil
@@ -494,6 +498,8 @@ func registerOrgTools(a *App, reg *agentdomain.ToolRegistry, personnelSvc *orgap
 			return "", err
 		}
 		var u *orgdomain.User
+		var roleNames []string
+		canViewRoles := false
 		err = a.Authz.Service.WithAuthorizationLock(ctx, tid, false, func(tx context.Context, _ int64) error {
 			session, err := a.Authz.Service.Session(tx, p)
 			if err != nil {
@@ -507,7 +513,18 @@ func registerOrgTools(a *App, reg *agentdomain.ToolRegistry, personnelSvc *orgap
 				return apperr.Forbidden("当前账号缺少人员详情访问权限")
 			}
 			u, err = personnelSvc.Detail(tx, tid, uid, plan)
-			return err
+			if err != nil || u == nil {
+				return err
+			}
+			if bindingPlan, bErr := session.Plan(authzapp.BindingListEndpoint); bErr == nil && bindingPlan.Admitted {
+				canViewRoles = true
+				if items, _, qErr := a.Authz.Service.SearchUserBindings(tx, p, authzdomain.BindingSearch{SubjectID: u.ID}, bindingPlan); qErr == nil {
+					for _, r := range items {
+						roleNames = append(roleNames, fmt.Sprintf("%s(%s)", r.Role.Name, r.Role.Code))
+					}
+				}
+			}
+			return nil
 		})
 		if err != nil {
 			return "", err
@@ -515,17 +532,16 @@ func registerOrgTools(a *App, reg *agentdomain.ToolRegistry, personnelSvc *orgap
 		if u == nil {
 			return "未找到该员工或无权查看。", nil
 		}
-		roles, _ := a.Authz.Service.ListBindingsBySubject(ctx, tid, principal.KindUser, u.ID)
-		var roleNames []string
-		for _, r := range roles {
-			roleNames = append(roleNames, fmt.Sprintf("%s(%s)", r.Role.Name, r.Role.Code))
+		roleSummary := "（无权查看角色）"
+		if canViewRoles {
+			roleSummary = fallbackDash(strings.Join(roleNames, "、"))
 		}
 		return fmt.Sprintf(
 			"员工档案：\n- 姓名：%s（工号：%s，账号：%s）\n- 职务：%s | 状态：%s | 来源：%s\n- 邮箱：%s | 手机：%s\n- 已授权角色：%s",
 			u.DisplayName, u.Code, u.Username,
 			fallbackDash(u.Title), u.Status, u.Source,
 			fallbackDash(u.Email), fallbackDash(u.Phone),
-			fallbackDash(strings.Join(roleNames, "、")),
+			roleSummary,
 		), nil
 	})
 
@@ -733,7 +749,22 @@ func registerAuthzTools(a *App, reg *agentdomain.ToolRegistry) {
 		if err != nil {
 			return "", err
 		}
-		items, err := a.Authz.Service.ListBindingsBySubject(ctx, tid, principal.KindUser, uid)
+		var items []authzdomain.BindingWithRole
+		err = a.Authz.Service.WithAuthorizationLock(ctx, tid, false, func(tx context.Context, _ int64) error {
+			session, err := a.Authz.Service.Session(tx, p)
+			if err != nil {
+				return err
+			}
+			plan, err := session.Plan(authzapp.BindingListEndpoint)
+			if err != nil {
+				return err
+			}
+			if !plan.Admitted {
+				return apperr.Forbidden("当前账号缺少角色绑定查看权限")
+			}
+			items, _, err = a.Authz.Service.SearchUserBindings(tx, p, authzdomain.BindingSearch{SubjectID: uid}, plan)
+			return err
+		})
 		if err != nil {
 			return "", err
 		}
@@ -810,7 +841,15 @@ func registerAuthzTools(a *App, reg *agentdomain.ToolRegistry) {
 			}
 			bindIn.ExpiresAt = &ts
 		}
-		b, err := a.Authz.Service.BindRole(ctx, bindIn)
+		if err := a.Authz.Service.RequireSuper(ctx, p, authzapp.BindingGrant); err != nil {
+			return "", err
+		}
+		var b *authzdomain.RoleBinding
+		err = a.Authz.Service.WithAuthorizationLock(ctx, tid, true, func(tx context.Context, _ int64) error {
+			var err error
+			b, err = a.Authz.Service.BindRole(tx, bindIn)
+			return err
+		})
 		if err != nil {
 			return "", err
 		}
@@ -827,7 +866,13 @@ func registerAuthzTools(a *App, reg *agentdomain.ToolRegistry) {
 		ResourceType: "authz.binding",
 	}, func(ctx context.Context, p principal.Principal, in revokeRoleToolInput) (string, error) {
 		bid := strings.TrimSpace(in.BindingID)
-		if err := a.Authz.Service.DeleteBinding(ctx, p.EffectiveTenant(), bid); err != nil {
+		tid := p.EffectiveTenant()
+		if err := a.Authz.Service.RequireSuper(ctx, p, authzapp.BindingRevoke); err != nil {
+			return "", err
+		}
+		if err := a.Authz.Service.WithAuthorizationLock(ctx, tid, true, func(tx context.Context, _ int64) error {
+			return a.Authz.Service.DeleteBinding(tx, tid, bid)
+		}); err != nil {
 			return "", err
 		}
 		return fmt.Sprintf("已撤销角色授权（绑定 ID：%s）。", bid), nil

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState } from 'react'
 
-export interface PendingAgentRequest {
+interface PendingAgentRequest {
   prompt: string
   newSession?: boolean
 }

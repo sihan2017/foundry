@@ -10,6 +10,7 @@ import (
 	"github.com/zhoujian/go-react-admin/server/internal/platform/config"
 	"github.com/zhoujian/go-react-admin/server/internal/platform/kvstore"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/events"
+	"github.com/zhoujian/go-react-admin/server/internal/shared/secretbox"
 	"github.com/zhoujian/go-react-admin/server/internal/shared/uow"
 	"gorm.io/gorm"
 )
@@ -50,8 +51,14 @@ func NewModule(
 	bus events.Bus,
 	u uow.UnitOfWork,
 ) *Module {
-	repo := infrastructure.NewGormIAMRepo(db)
-	svc := application.NewIAMService(cfg, repo, users, authz, kv, bus, u)
+	repo := infrastructure.NewGormIAMRepoWithSecretBox(db, secretbox.New("iam-signing-key", cfg.Auth.OPCryptoSecret))
+	storage := infrastructure.NewOPStorage(
+		repo, kv, users, authz,
+		cfg.Auth.AccessTokenTTL,
+		cfg.Auth.RefreshTokenTTL,
+		"/oidc/login?id=",
+	)
+	svc := application.NewIAMService(cfg, repo, users, authz, kv, bus, u, storage, infrastructure.BuildConnector)
 	return &Module{
 		Service: svc,
 		Handler: iamhttp.NewHandler(svc, users, authz, cfg),

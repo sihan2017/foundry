@@ -62,41 +62,10 @@ type Service struct {
 	db *gorm.DB
 }
 
-func NewService(db *gorm.DB, bus events.Bus) *Service {
-	s := &Service{db: db}
-	if bus != nil {
-		bus.Subscribe("iam.login", func(ctx context.Context, evt events.Event) error {
-			var p map[string]any
-			_ = json.Unmarshal(evt.Payload, &p)
-			uid, _ := p["user_id"].(string)
-			return s.Record(ctx, AuditLog{
-				TenantID: evt.TenantID, PrincipalKind: "user", PrincipalID: uid,
-				Action: "iam.login", ResourceType: "iam.session", ResourceID: uid,
-				StatusCode: 200, Detail: p,
-			})
-		})
-		bus.Subscribe("authz.role.updated", func(ctx context.Context, evt events.Event) error {
-			var p map[string]any
-			_ = json.Unmarshal(evt.Payload, &p)
-			rid, _ := p["role_id"].(string)
-			return s.Record(ctx, AuditLog{
-				TenantID: evt.TenantID, Action: "authz.role.updated",
-				ResourceType: "authz.role", ResourceID: rid, StatusCode: 200, Detail: p,
-			})
-		})
-		bus.Subscribe("iam.token_exchange", func(ctx context.Context, evt events.Event) error {
-			var p map[string]any
-			_ = json.Unmarshal(evt.Payload, &p)
-			callerID, _ := p["caller_id"].(string)
-			subjectID, _ := p["subject_id"].(string)
-			return s.Record(ctx, AuditLog{
-				TenantID: evt.TenantID, PrincipalKind: "user", PrincipalID: callerID,
-				Action: "iam.token_exchange", ResourceType: "iam.token", ResourceID: subjectID,
-				StatusCode: 200, Detail: p,
-			})
-		})
-	}
-	return s
+func NewService(db *gorm.DB, _ events.Bus) *Service {
+	// Audit rows are written synchronously inside the owning business transaction
+	// rather than subscribed from the broadcast event bus.
+	return &Service{db: db}
 }
 
 func (s *Service) Record(ctx context.Context, entry AuditLog) error {

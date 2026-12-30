@@ -70,10 +70,10 @@ auth:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := app.IAM.Service.Logout(ctx, refreshedPrincipal.TokenID, refreshedPrincipal.SessionID, refreshed.RefreshToken); err != nil {
+	if err := app.IAM.Service.Logout(ctx, refreshedPrincipal.EffectiveTenant(), refreshedPrincipal.TokenID, refreshedPrincipal.SessionID, refreshed.RefreshToken); err != nil {
 		t.Fatal(err)
 	}
-	if !app.IAM.Service.IsCredentialRevoked(ctx, verified.TokenID, verified.SessionID) {
+	if !app.IAM.Service.IsCredentialRevoked(ctx, verified.EffectiveTenant(), verified.TokenID, verified.SessionID) {
 		t.Fatal("older access token from the same login session was not revoked")
 	}
 	if _, err := app.IAM.Service.Refresh(ctx, refreshed.RefreshToken); err == nil {

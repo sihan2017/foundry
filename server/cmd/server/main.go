@@ -39,7 +39,6 @@ func main() {
 			"addr", app.Config.Server.Addr,
 			"mode", app.Config.Mode,
 			"embed_web", app.Config.EmbedWeb(),
-			"cache", app.Cache.Driver(),
 			"kv", app.KV.Driver(),
 			"eventbus", app.EventBus.Driver(),
 		)

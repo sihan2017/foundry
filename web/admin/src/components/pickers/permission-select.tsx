@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/popover'
 import { Skeleton } from '@/components/ui/skeleton'
 
-export interface PermissionDef {
+interface PermissionDef {
   code: string
   name: string
   type: string

@@ -13,6 +13,11 @@ routes:
     plugins:
       request-id:
         include_in_response: true
+      proxy-rewrite:
+        headers:
+          remove:
+            - X-Auth-Principal
+            - X-Gateway-Secret
       limit-req:
         rate: 100
         burst: 50

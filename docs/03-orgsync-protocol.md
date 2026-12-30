@@ -70,3 +70,9 @@
 | 状态映射 | `1=active`、`2=disabled` |
 
 **与登录实现的绑定**：组织同步只负责写入账号与外部 ID。要让员工用上游账号登录，还需在「企业 SSO」页配置一个 OIDC / OAuth2 连接器（见 `02-auth-and-authz.md` 第 4 节），使连接器的 `claim_external_id` 与目录同步写入的 `external_id` 指向同一上游字段，并为该连接器绑定同一个同步目录。两端契约一致时，员工首次 SSO 登录才会自动关联到已同步账号；仅配置组织同步不会启用 SSO 登录。
+
+## 6. 熔断、审批与分层端口（2026-12-30）
+
+- **组织与人员双熔断**：全量同步时同时计算人员禁用比例（`disabled_ratio`）与组织禁用比例（`org_disabled_ratio`），任一超过阈值（默认 20%）均进入 `pending_approval` 待人工审批。
+- **审批安全性**：待审批快照有效期 24 小时；审批执行前通过 `ClaimPendingRun` 原子认领为 `applying`，记录审批人与审批时间，应用失败时落盘 `failed` 状态与错误信息。
+- **分层端口**：`orgsync/application` 仅依赖 `domain.DirectorySource` 接口，由 `module.go` 注入 `HTTPSource` 实现。

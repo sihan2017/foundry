@@ -471,7 +471,7 @@ auth:
 		loginThroughDirectory := func(authCode string, allowed bool) string {
 			t.Helper()
 			const callback = "http://localhost:18024/callback"
-			start, err := app.IAM.Service.StartSSOLogin(ctx, "default", connector.Code, callback)
+			start, _, err := app.IAM.Service.StartSSOLogin(ctx, "default", connector.Code, callback)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -10,7 +10,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	authzapp "github.com/zhoujian/go-react-admin/server/internal/modules/authz/application"
-	authzdomain "github.com/zhoujian/go-react-admin/server/internal/modules/authz/domain"
 	authzhttp "github.com/zhoujian/go-react-admin/server/internal/modules/authz/interfaces/http"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/org/application"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/org/domain"
@@ -24,10 +23,17 @@ type Handler struct {
 	users     *application.UserService
 	authz     *authzapp.AuthzService
 	personnel *application.PersonnelService
+	orgAccess *application.OrgAccessService
 }
 
 func NewHandler(orgs *application.OrgService, users *application.UserService, authz *authzapp.AuthzService) *Handler {
-	return &Handler{orgs: orgs, users: users, authz: authz, personnel: application.NewPersonnelService(users, authz)}
+	return &Handler{
+		orgs:      orgs,
+		users:     users,
+		authz:     authz,
+		personnel: application.NewPersonnelService(users, authz),
+		orgAccess: application.NewOrgAccessService(orgs, authz),
+	}
 }
 
 func (h *Handler) RegisterRoutes(rg *gin.RouterGroup, authMW gin.HandlerFunc) {
@@ -39,9 +45,9 @@ func (h *Handler) RegisterRoutes(rg *gin.RouterGroup, authMW gin.HandlerFunc) {
 	// Organizations
 	g.GET("/orgs", authzhttp.RequirePerm(h.authz, "org:org:read", "org.organization"), h.listOrgs)
 	g.GET("/orgs/tree", authzhttp.RequirePerm(h.authz, "org:org:read", "org.organization"), h.getOrgTree)
-	g.POST("/orgs", authzhttp.RequirePerm(h.authz, "org:org:write", "org.organization"), h.createOrg)
-	g.PUT("/orgs/:id", authzhttp.RequirePerm(h.authz, "org:org:write", "org.organization"), h.updateOrg)
-	g.DELETE("/orgs/:id", authzhttp.RequirePerm(h.authz, "org:org:write", "org.organization"), h.deleteOrg)
+	g.POST("/orgs", authzhttp.RequireEndpoint(h.authz, application.OrgCreate), h.createOrg)
+	g.PUT("/orgs/:id", authzhttp.RequireEndpoint(h.authz, application.OrgUpdate), h.updateOrg)
+	g.DELETE("/orgs/:id", authzhttp.RequireEndpoint(h.authz, application.OrgDelete), h.deleteOrg)
 
 	// Positions
 	g.GET("/positions", authzhttp.RequirePerm(h.authz, "org:org:read", "org.position"), h.listPositions)
@@ -140,14 +146,9 @@ func (h *Handler) createOrg(c *gin.Context) {
 		return
 	}
 	p := principal.MustFromContext(c.Request.Context())
-	var org *domain.Organization
-	err := h.withOrgWrite(c, p, func(ctx context.Context) error {
-		var err error
-		org, err = h.orgs.CreateOrg(ctx, application.CreateOrgInput{
-			TenantID: p.EffectiveTenant(), ParentID: req.ParentID, Code: req.Code, Name: req.Name,
-			OrgType: req.OrgType, Description: req.Description, SortOrder: req.SortOrder, LeaderID: req.LeaderID, Ext: req.Ext,
-		})
-		return err
+	org, err := h.orgAccess.Create(c.Request.Context(), p, application.CreateOrgInput{
+		TenantID: p.EffectiveTenant(), ParentID: req.ParentID, Code: req.Code, Name: req.Name,
+		OrgType: req.OrgType, Description: req.Description, SortOrder: req.SortOrder, LeaderID: req.LeaderID, Ext: req.Ext,
 	})
 	if err != nil {
 		response.Fail(c, err)
@@ -174,15 +175,10 @@ func (h *Handler) updateOrg(c *gin.Context) {
 		return
 	}
 	p := principal.MustFromContext(c.Request.Context())
-	var org *domain.Organization
-	err := h.withOrgWrite(c, p, func(ctx context.Context) error {
-		var err error
-		org, err = h.orgs.UpdateOrg(ctx, application.UpdateOrgInput{
-			TenantID: p.EffectiveTenant(), ID: c.Param("id"), Name: req.Name, OrgType: req.OrgType,
-			Description: req.Description, SortOrder: req.SortOrder, Status: req.Status,
-			LeaderID: req.LeaderID, ClearLeader: req.ClearLeader, ParentID: req.ParentID, MoveRoot: req.MoveRoot, Ext: req.Ext,
-		})
-		return err
+	org, err := h.orgAccess.Update(c.Request.Context(), p, application.UpdateOrgInput{
+		TenantID: p.EffectiveTenant(), ID: c.Param("id"), Name: req.Name, OrgType: req.OrgType,
+		Description: req.Description, SortOrder: req.SortOrder, Status: req.Status,
+		LeaderID: req.LeaderID, ClearLeader: req.ClearLeader, ParentID: req.ParentID, MoveRoot: req.MoveRoot, Ext: req.Ext,
 	})
 	if err != nil {
 		response.Fail(c, err)
@@ -193,26 +189,11 @@ func (h *Handler) updateOrg(c *gin.Context) {
 
 func (h *Handler) deleteOrg(c *gin.Context) {
 	p := principal.MustFromContext(c.Request.Context())
-	if err := h.withOrgWrite(c, p, func(ctx context.Context) error {
-		return h.orgs.DeleteOrg(ctx, p.EffectiveTenant(), c.Param("id"))
-	}); err != nil {
+	if err := h.orgAccess.Delete(c.Request.Context(), p, p.EffectiveTenant(), c.Param("id")); err != nil {
 		response.Fail(c, err)
 		return
 	}
 	c.Status(http.StatusNoContent)
-}
-
-func (h *Handler) withOrgWrite(c *gin.Context, p principal.Principal, mutate func(context.Context) error) error {
-	return h.authz.WithAuthorizationLock(c.Request.Context(), p.EffectiveTenant(), true, func(ctx context.Context, _ int64) error {
-		decision, err := h.authz.Check(ctx, p, "org:org:write", authzdomain.ResourceRef{Type: "org.organization", ID: c.Param("id")})
-		if err != nil {
-			return err
-		}
-		if !decision.Allowed {
-			return apperr.Forbidden(decision.Reason)
-		}
-		return mutate(ctx)
-	})
 }
 
 func (h *Handler) listPositions(c *gin.Context) {

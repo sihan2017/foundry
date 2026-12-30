@@ -51,10 +51,7 @@ import {
   EMPTY_MODEL,
   type FieldDef,
   type ModelDef,
-  type ValidationRule,
 } from '@/features/models/model-types'
-
-export type { FieldDef, ModelDef, ValidationRule }
 
 export const Route = createFileRoute('/_authenticated/models')({
   component: ModelsPage,

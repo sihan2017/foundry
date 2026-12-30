@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" width="1440" height="840">
+<defs>
+  <linearGradient id="hdr-grad" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#1e3a8a"/>
+    <stop offset="50%" stop-color="#4353ff"/>
+    <stop offset="100%" stop-color="#0e7490"/>
+  </linearGradient>
+  <linearGradient id="brick-navy" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#1e40af"/>
+    <stop offset="100%" stop-color="#1e3a8a"/>
+  </linearGradient>
+  <filter id="card-shadow" x="-3%" y="-4%" width="106%" height="110%">
+    <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.05"/>
+  </filter>
+  <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#cbd5e1"/></marker>
+  <marker id="arrow-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1d4ed8"/></marker>
+  <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#4353ff"/></marker>
+  <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0e7490"/></marker>
+  <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#047857"/></marker>
+  <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#b45309"/></marker>
+  <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6d28d9"/></marker>
+  <marker id="u-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 1 L 11 6 L 0 11 z" fill="#334155"/></marker>
+  <marker id="u-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#334155" stroke-width="1.4"/></marker>
+  <marker id="u-tri" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 1 L 15 8 L 1 15 z" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+  <marker id="u-dia" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 6 L 10 1 L 19 6 L 10 11 z" fill="#334155"/></marker>
+  <marker id="u-odia" viewBox="0 0 20 12" refX="19" refY="6" markerWidth="20" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 1 6 L 10 1 L 19 6 L 10 11 z" fill="#ffffff" stroke="#334155" stroke-width="1.2"/></marker>
+  <marker id="er-one" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 14 3 V 17 M 18 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-zero-one" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 18 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/><circle cx="9" cy="10" r="4" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+  <marker id="er-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-one-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18 M 8 3 V 17" stroke="#334155" stroke-width="1.3" fill="none"/></marker>
+  <marker id="er-zero-many" viewBox="0 0 24 20" refX="23" refY="10" markerWidth="24" markerHeight="20" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 23 2 L 12 10 L 23 18" stroke="#334155" stroke-width="1.3" fill="none"/><circle cx="6" cy="10" r="4" fill="#ffffff" stroke="#334155" stroke-width="1.3"/></marker>
+</defs>
+<rect x="0.0" y="0.0" width="1440.0" height="840.0" rx="0.0" fill="#f8fafc" />
+<rect x="0.0" y="0.0" width="1440.0" height="78.0" rx="0.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<rect x="0" y="0" width="1440" height="4" fill="url(#hdr-grad)" />
+<text x="28.0" y="36.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="21.5" font-weight="700" fill="#0f172a" text-anchor="start">阶段 4b · 部署物理视图（单机 / 分布式网络分区）</text>
+<text x="28.0" y="60.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.8" font-weight="400" fill="#64748b" text-anchor="start">部署节点严格引用 04a 已登记 TECH-* 与 03 已登记 APP-*；使用正交连线标注协议、端口与内网隔离边界</text>
+<rect x="1304.5" y="27.0" width="107.5" height="24.0" rx="12.0" fill="#0f2557" stroke="#0f2557" stroke-width="1" />
+<text x="1358.2" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#ffffff" text-anchor="middle">编号: ARCH-04B</text>
+<rect x="1190.0" y="27.0" width="106.5" height="24.0" rx="12.0" fill="#f1f5f9" stroke="#e2e8f0" stroke-width="1" />
+<text x="1243.3" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#334155" text-anchor="middle">方法: TOGAF 4A</text>
+<rect x="1081.2" y="27.0" width="100.8" height="24.0" rx="12.0" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+<text x="1131.6" y="42.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="600" fill="#4353ff" text-anchor="middle">视角: 部署视图</text>
+<rect x="28.0" y="104.0" width="434.0" height="622.0" rx="10.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" filter="url(#card-shadow)" />
+<rect x="28.0" y="104.0" width="434.0" height="40.0" rx="9.0" fill="#f8fafc" />
+<rect x="28.0" y="132.0" width="434.0" height="12.0" rx="6.0" fill="#f8fafc" />
+<rect x="44.0" y="114.0" width="102.0" height="20.0" rx="4.0" fill="#0f2557" />
+<text x="95.0" y="127.2" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle">STANDALONE</text>
+<text x="158.0" y="129.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="13.5" font-weight="700" fill="#0f172a" text-anchor="start">单机一体化内嵌部署</text>
+<rect x="144.0" y="168.0" width="202.0" height="50.0" rx="8.0" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2" />
+<g transform="translate(162.0,181.0) scale(0.917)" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></g>
+<text x="194.0" y="198.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="start">浏览器 / 外部客户端</text>
+<path d="M 245.0 218.0 L 245.0 272.0" stroke="#1d4ed8" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow-sky)" />
+<rect x="204.3" y="236.5" width="81.4" height="17.0" rx="4.0" fill="#ffffff" stroke="#1d4ed8" stroke-width="1" />
+<text x="245.0" y="248.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="600" fill="#1d4ed8" text-anchor="middle">HTTPS / HTTP</text>
+<rect x="58.0" y="274.0" width="374.0" height="186.0" rx="9.0" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6" />
+<g transform="translate(74.0,290.0) scale(0.917)" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="7" cy="17" r="1"/></g>
+<rect x="104.0" y="291.0" width="66.0" height="20.0" rx="4.0" fill="#1d4ed8" />
+<text x="137.0" y="304.2" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle">NODE-01</text>
+<text x="178.0" y="306.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="start">单机一体化应用节点</text>
+<rect x="74.0" y="324.0" width="342.0" height="48.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.0" />
+<text x="245.0" y="345.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10.6" font-weight="600" fill="#0f172a" text-anchor="middle">APP-01 .. APP-09（go:embed 单二进制）</text>
+<text x="245.0" y="359.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.9" font-weight="400" fill="#64748b" text-anchor="middle">TECH-01 / TECH-03 / TECH-05 / TECH-06..10</text>
+<rect x="74.0" y="382.0" width="342.0" height="42.0" rx="5.0" fill="#fefce8" stroke="#fde68a" stroke-width="1.0" />
+<text x="245.0" y="400.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10.6" font-weight="600" fill="#0f172a" text-anchor="middle">单机内嵌态：内存限流 + 内存事件总线</text>
+<text x="245.0" y="414.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.9" font-weight="400" fill="#64748b" text-anchor="middle">HA / 容灾：未知（取决于 NFR-06）</text>
+<path d="M 245.0 460.0 L 245.0 518.0" stroke="#047857" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow-emerald)" />
+<rect x="216.0" y="480.5" width="57.9" height="17.0" rx="4.0" fill="#ffffff" stroke="#047857" stroke-width="1" />
+<text x="245.0" y="492.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="600" fill="#047857" text-anchor="middle">TCP :5432</text>
+<rect x="58.0" y="520.0" width="374.0" height="178.0" rx="9.0" fill="#ecfdf5" stroke="#047857" stroke-width="1.6" />
+<g transform="translate(74.0,536.0) scale(0.917)" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></g>
+<rect x="104.0" y="537.0" width="66.0" height="20.0" rx="4.0" fill="#047857" />
+<text x="137.0" y="550.2" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle">NODE-02</text>
+<text x="178.0" y="552.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="start">主关系数据库节点</text>
+<rect x="74.0" y="570.0" width="342.0" height="46.0" rx="5.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.0" />
+<text x="245.0" y="590.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10.6" font-weight="600" fill="#0f172a" text-anchor="middle">PostgreSQL 17（TECH-02 / River TECH-03）</text>
+<text x="245.0" y="604.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.9" font-weight="400" fill="#64748b" text-anchor="middle">承载全部 7 个数据域 DOM-ORG .. DOM-AUDIT</text>
+<rect x="74.0" y="626.0" width="342.0" height="42.0" rx="5.0" fill="#fefce8" stroke="#fde68a" stroke-width="1.0" />
+<text x="245.0" y="644.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10.6" font-weight="600" fill="#0f172a" text-anchor="middle">主库强一致持久化（权威真源）</text>
+<text x="245.0" y="658.5" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.9" font-weight="400" fill="#64748b" text-anchor="middle">备份保留 / RTO / RPO：未知（NFR-06）</text>
+<rect x="482.0" y="104.0" width="930.0" height="622.0" rx="10.0" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3" filter="url(#card-shadow)" />
+<rect x="482.0" y="104.0" width="930.0" height="40.0" rx="9.0" fill="#eef2ff" />
+<rect x="482.0" y="132.0" width="930.0" height="12.0" rx="6.0" fill="#eef2ff" />
+<rect x="498.0" y="114.0" width="104.0" height="20.0" rx="4.0" fill="#4353ff" />
+<text x="550.0" y="127.2" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle">DISTRIBUTED</text>
+<text x="614.0" y="129.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="13.5" font-weight="700" fill="#1e3a8a" text-anchor="start">分布式前后端分离部署（按网络分区隔离）</text>
+<rect x="508.0" y="162.0" width="878.0" height="118.0" rx="9.0" fill="#fefce8" stroke="#b45309" stroke-width="1.2" stroke-dasharray="6,4" />
+<rect x="522.0" y="174.0" width="64.1" height="18.0" rx="4.0" fill="#b45309" />
+<text x="554.0" y="186.2" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">DMZ 接入区</text>
+<rect x="726.0" y="176.0" width="442.0" height="88.0" rx="8.0" fill="#ffffff" stroke="#b45309" stroke-width="1.5" filter="url(#card-shadow)" />
+<g transform="translate(742.0,192.0) scale(0.917)" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3.5v6.2c0 5-3.4 9.5-8 10.8-4.6-1.3-8-5.8-8-10.8V5.5L12 2z"/><path d="M9 12l2 2 4-4"/></g>
+<rect x="772.0" y="193.0" width="66.0" height="20.0" rx="4.0" fill="#b45309" />
+<text x="805.0" y="206.2" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle">NODE-03</text>
+<text x="846.0" y="208.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="12" font-weight="700" fill="#0f172a" text-anchor="start">边缘接入网关（APISIX · TECH-11）</text>
+<text x="742.0" y="240.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">声明式限流 · proxy-rewrite 剥离 X-Auth-Principal / X-Gateway-Secret</text>
+<path d="M 840.0 264.0 L 840.0 294.0 L 680.0 294.0 L 680.0 346.0" stroke="#1d4ed8" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow-sky)" />
+<rect x="731.9" y="285.5" width="46.3" height="17.0" rx="4.0" fill="#ffffff" stroke="#1d4ed8" stroke-width="1" />
+<text x="755.0" y="297.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="600" fill="#1d4ed8" text-anchor="middle">/* 静态</text>
+<path d="M 1050.0 264.0 L 1050.0 294.0 L 1120.0 294.0 L 1120.0 346.0" stroke="#4353ff" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow-indigo)" />
+<rect x="1090.3" y="285.5" width="59.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#4353ff" stroke-width="1" />
+<text x="1120.0" y="297.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="600" fill="#4353ff" text-anchor="middle">内网 :8888</text>
+<rect x="508.0" y="316.0" width="878.0" height="170.0" rx="9.0" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.2" stroke-dasharray="6,4" />
+<rect x="522.0" y="328.0" width="62.8" height="18.0" rx="4.0" fill="#1d4ed8" />
+<text x="553.4" y="340.1" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">内网应用区</text>
+<rect x="528.0" y="348.0" width="306.0" height="118.0" rx="8.0" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5" filter="url(#card-shadow)" />
+<g transform="translate(544.0,362.0) scale(0.833)" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></g>
+<rect x="570.0" y="363.0" width="66.0" height="19.0" rx="4.0" fill="#1d4ed8" />
+<text x="603.0" y="375.6" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">NODE-04</text>
+<text x="644.0" y="377.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.8" font-weight="700" fill="#0f172a" text-anchor="start">前端静态托管节点</text>
+<text x="544.0" y="408.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">APP-09 · TECH-10 / TECH-12 (Nginx)</text>
+<text x="544.0" y="427.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.4" font-weight="400" fill="#64748b" text-anchor="start">运行时注入 /config.js</text>
+<rect x="544.0" y="439.0" width="63.4" height="16.0" rx="3.0" fill="#fefce8" />
+<text x="575.7" y="449.9" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.2" font-weight="600" fill="#b45309" text-anchor="middle">副本数: 未知</text>
+<rect x="860.0" y="348.0" width="506.0" height="118.0" rx="8.0" fill="#ffffff" stroke="#4353ff" stroke-width="1.5" filter="url(#card-shadow)" />
+<g transform="translate(876.0,362.0) scale(0.833)" fill="none" stroke="#4353ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><circle cx="7" cy="7" r="1"/><circle cx="7" cy="17" r="1"/></g>
+<rect x="902.0" y="363.0" width="66.0" height="19.0" rx="4.0" fill="#4353ff" />
+<text x="935.0" y="375.6" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">NODE-05</text>
+<text x="976.0" y="377.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.8" font-weight="700" fill="#0f172a" text-anchor="start">分布式后端应用节点</text>
+<rect x="1254.0" y="362.0" width="61.6" height="19.0" rx="4.0" fill="#fff1f2" stroke="#fecdd3" stroke-width="1" />
+<text x="1284.8" y="374.4" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.4" font-weight="600" fill="#be123c" text-anchor="middle">8888 仅内网</text>
+<text x="876.0" y="408.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">APP-01..08 · TECH-01 / 03 / 06 / 07 / 08 / 09</text>
+<text x="876.0" y="427.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.4" font-weight="400" fill="#64748b" text-anchor="start">启动自动执行 RecoverStaleRuns · 跨副本取消经事件总线</text>
+<rect x="876.0" y="439.0" width="161.6" height="16.0" rx="3.0" fill="#fefce8" />
+<text x="956.8" y="449.9" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.2" font-weight="600" fill="#b45309" text-anchor="middle">副本数与弹性策略: 未知 (NFR-05/06)</text>
+<path d="M 1010.0 466.0 L 1010.0 506.0 L 760.0 506.0 L 760.0 558.0" stroke="#047857" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow-emerald)" />
+<rect x="824.3" y="497.5" width="51.4" height="17.0" rx="4.0" fill="#ffffff" stroke="#047857" stroke-width="1" />
+<text x="850.0" y="509.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="600" fill="#047857" text-anchor="middle">PG :5432</text>
+<path d="M 1220.0 466.0 L 1220.0 558.0" stroke="#0e7490" stroke-width="1.8" fill="none" stroke-linejoin="round" marker-end="url(#arrow-cyan)" />
+<rect x="1188.4" y="505.5" width="63.3" height="17.0" rx="4.0" fill="#ffffff" stroke="#0e7490" stroke-width="1" />
+<text x="1220.0" y="517.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.6" font-weight="600" fill="#0e7490" text-anchor="middle">Redis :6379</text>
+<rect x="508.0" y="526.0" width="496.0" height="174.0" rx="9.0" fill="#ecfdf5" stroke="#047857" stroke-width="1.2" stroke-dasharray="6,4" />
+<rect x="522.0" y="538.0" width="133.8" height="18.0" rx="4.0" fill="#047857" />
+<text x="588.9" y="550.1" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">内网数据区（权威主存储）</text>
+<rect x="528.0" y="562.0" width="456.0" height="118.0" rx="8.0" fill="#ffffff" stroke="#047857" stroke-width="1.5" filter="url(#card-shadow)" />
+<g transform="translate(544.0,578.0) scale(0.917)" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></g>
+<rect x="574.0" y="579.0" width="66.0" height="19.0" rx="4.0" fill="#047857" />
+<text x="607.0" y="591.6" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">NODE-02</text>
+<text x="648.0" y="593.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.6" font-weight="700" fill="#0f172a" text-anchor="start">PostgreSQL 17 · TECH-02 / TECH-03</text>
+<text x="544.0" y="624.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="8.6" font-weight="400" fill="#334155" text-anchor="start">承载 DOM-ORG · DOM-IAM · DOM-AUTHZ · DOM-SYNC · DOM-META · DOM-AGENT · DOM-AUDIT</text>
+<rect x="544.0" y="646.0" width="182.8" height="18.0" rx="4.0" fill="#fefce8" />
+<text x="635.4" y="657.9" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.4" font-weight="600" fill="#b45309" text-anchor="middle">HA / 异地容灾 / 备份保留: 未知 (NFR-06)</text>
+<rect x="1024.0" y="526.0" width="362.0" height="174.0" rx="9.0" fill="#ecfeff" stroke="#0e7490" stroke-width="1.2" stroke-dasharray="6,4" />
+<rect x="1038.0" y="538.0" width="133.8" height="18.0" rx="4.0" fill="#0e7490" />
+<text x="1104.9" y="550.1" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">内网中间件区（非权威态）</text>
+<rect x="1044.0" y="562.0" width="322.0" height="118.0" rx="8.0" fill="#ffffff" stroke="#0e7490" stroke-width="1.5" filter="url(#card-shadow)" />
+<g transform="translate(1060.0,578.0) scale(0.833)" fill="none" stroke="#0e7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></g>
+<rect x="1086.0" y="579.0" width="66.0" height="19.0" rx="4.0" fill="#0e7490" />
+<text x="1119.0" y="591.6" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.0" font-weight="600" fill="#ffffff" text-anchor="middle">NODE-06</text>
+<text x="1160.0" y="593.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="11.6" font-weight="700" fill="#0f172a" text-anchor="start">Redis · TECH-04</text>
+<text x="1060.0" y="624.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.6" font-weight="400" fill="#334155" text-anchor="start">短暂态 KV / 限流 / agent.run.cancel 事件</text>
+<rect x="1060.0" y="646.0" width="114.6" height="18.0" rx="4.0" fill="#fefce8" />
+<text x="1117.3" y="657.9" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="8.4" font-weight="600" fill="#b45309" text-anchor="middle">无权威主数据 · HA: 未知</text>
+<rect x="28.0" y="742.0" width="1384.0" height="42.0" rx="7.0" fill="#fefce8" stroke="#fde68a" stroke-width="1.2" />
+<rect x="44.0" y="752.0" width="82.0" height="22.0" rx="4.0" fill="#b45309" />
+<text x="85.0" y="766.3" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.5" font-weight="600" fill="#ffffff" text-anchor="middle">安全约束</text>
+<text x="140.0" y="767.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10.8" font-weight="600" fill="#0f172a" text-anchor="start">生产环境 NODE-05 的 :8888 端口严禁直面公网，仅放行来自 NODE-03 网关的内网流量；NFR-05/06/07 确认前不预设机房数、副本数与 RTO/RPO。</text>
+<rect x="0.0" y="798.0" width="1440.0" height="42.0" rx="0.0" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+<text x="28.0" y="823.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="10" font-weight="700" fill="#334155" text-anchor="start">图例：</text>
+<rect x="64.0" y="813.0" width="18.0" height="12.0" rx="2.0" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.2" />
+<text x="87.0" y="823.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">基线组件</text>
+<rect x="142.0" y="813.0" width="18.0" height="12.0" rx="2.0" fill="#ffffff" stroke="#b45309" stroke-width="1.2" stroke-dasharray="3,2" />
+<text x="165.0" y="823.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">外部边界 / 可选分区</text>
+<rect x="274.0" y="813.0" width="18.0" height="12.0" rx="2.0" fill="#fefce8" stroke="#fde68a" stroke-width="1.2" />
+<text x="297.0" y="823.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#334155" text-anchor="start">待决 / 未知项</text>
+<text x="382.0" y="823.0" font-family='-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="start">｜  虚线框代表网络分区隔离边界，无未登记产品</text>
+<text x="1412.0" y="823.0" font-family='ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="end">make gen-arch-svgs · make check-arch-docs</text>
+</svg>

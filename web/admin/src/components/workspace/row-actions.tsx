@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-export interface RowActionItem {
+interface RowActionItem {
   key: string
   label: string
   icon?: ReactNode

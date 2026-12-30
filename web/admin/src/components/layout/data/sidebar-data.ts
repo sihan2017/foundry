@@ -20,7 +20,7 @@ export type AppDomain = 'workspace' | 'platform'
 
 // Stable route identifiers map only to built-in routes. The server controls
 // which entries appear, with what labels and in which order and group.
-export interface NavigationRoute {
+interface NavigationRoute {
   url: string
   titleKey: string
   icon: LucideIcon

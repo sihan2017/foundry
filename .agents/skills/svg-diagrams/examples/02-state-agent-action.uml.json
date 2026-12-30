@@ -1,0 +1,98 @@
+{
+  "type": "state",
+  "code": "UML-STM-01",
+  "title": "铸灵 AI 待确认动作（PendingAction）状态机图",
+  "subtitle": "状态枚举与 server/internal/modules/agent/domain/model.go 完全一致（pending / executing / approved / rejected）",
+  "refs": ["APP-07", "ENT-11"],
+  "grid": { "cols": 4, "rows": 3, "row_heights": [130, 170, 130] },
+  "nodes": [
+    { "id": "start", "kind": "initial", "at": [0, 0], "label": "工具需人工确认" },
+    {
+      "id": "pending",
+      "kind": "state",
+      "at": [1, 0],
+      "w": 220,
+      "tone": "amber",
+      "label": "pending",
+      "sub": "待用户确认",
+      "body": ["entry / 持久化待确认动作", "entry / 关联会话消息追踪"]
+    },
+    {
+      "id": "executing",
+      "kind": "state",
+      "at": [2, 1],
+      "w": 240,
+      "tone": "indigo",
+      "label": "executing",
+      "sub": "CAS 认领执行中",
+      "body": ["entry / ClaimPendingAction CAS", "do / tool.Execute(ctx, p, args)"]
+    },
+    {
+      "id": "approved",
+      "kind": "state",
+      "at": [3, 1],
+      "w": 220,
+      "tone": "emerald",
+      "label": "approved",
+      "sub": "已确认执行成功",
+      "body": ["entry / 写 Result + 删内存缓存", "entry / 同步写 AuditRecorder"]
+    },
+    {
+      "id": "rejected",
+      "kind": "state",
+      "at": [1, 2],
+      "w": 220,
+      "tone": "rose",
+      "label": "rejected",
+      "sub": "用户拒绝取消",
+      "body": ["entry / 删内存缓存 + 写审计", "entry / 更新会话审批态"]
+    },
+    { "id": "end_ok", "kind": "final", "at": [3, 2], "label": "完成终态" },
+    { "id": "end_rej", "kind": "final", "at": [0, 2], "label": "取消终态" },
+    {
+      "id": "note_cas",
+      "kind": "note",
+      "at": [3, 0],
+      "w": 270,
+      "label": "并发护栏：重复 ConfirmAction 因 CAS 条件仅匹配 pending（影响 0 行），直接返回 409 Conflict，不触发迁移。"
+    }
+  ],
+  "edges": [
+    { "from": "start", "to": "pending", "label": "CreatePendingAction" },
+    {
+      "from": "pending",
+      "to": "executing",
+      "from_side": "right",
+      "to_side": "top",
+      "label": "ConfirmAction [claimed==true]",
+      "label_dx": 18
+    },
+    {
+      "from": "executing",
+      "to": "pending",
+      "from_side": "left",
+      "to_side": "bottom",
+      "from_off": -12,
+      "to_off": 48,
+      "label": "execErr != nil / 回滚 pending",
+      "label_dy": -12
+    },
+    {
+      "from": "executing",
+      "to": "approved",
+      "label": "execErr == nil"
+    },
+    {
+      "from": "pending",
+      "to": "rejected",
+      "from_side": "bottom",
+      "to_side": "top",
+      "from_off": -32,
+      "to_off": -32,
+      "label": "RejectAction"
+    },
+    { "from": "approved", "to": "end_ok" },
+    { "from": "rejected", "to": "end_rej" },
+    { "from": "note_cas", "to": "executing", "kind": "anchor", "from_side": "bottom", "to_side": "top", "to_off": 60 }
+  ]
+}

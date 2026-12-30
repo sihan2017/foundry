@@ -44,11 +44,9 @@ services:
     environment:
       FDE_MODE: distributed
       FDE_WEB_EMBED: "false"
-      FDE_CACHE_DRIVER: redis
       FDE_KV_DRIVER: redis
       FDE_RATELIMIT_DRIVER: redis
       FDE_EVENTBUS_DRIVER: redis
-      FDE_LOCKER_DRIVER: redis
       FDE_DATABASE_DSN: "postgres://${FDE_PG_USER:-app}:${FDE_PG_PASSWORD:-change_me}@postgres:5432/${FDE_PG_DB:-go_react_admin}?sslmode=disable"
       FDE_REDIS_ADDR: "redis:6379"
       FDE_AUTH_ISSUER: "http://localhost:9080"
