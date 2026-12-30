@@ -948,7 +948,7 @@ func (s *Service) runAgentLoop(ctx context.Context, p principal.Principal, in Ch
 	pausedForApproval := false
 
 	for step := 0; step < s.maxSteps; step++ {
-		llmTools := assembleActiveTools(allowedTools, execMode, progressive, loadedPacks)
+		llmTools := assembleActiveToolsWithPacks(allowedTools, execMode, progressive, loadedPacks, s.registry.Packs())
 		assistantMsg, hit, attempts, usedFallback, err := s.generateWithFallback(
 			ctx, candidates, history, llmTools, requireVision, emit, sessionID,
 		)
@@ -977,7 +977,7 @@ func (s *Service) runAgentLoop(ctx context.Context, p principal.Principal, in Ch
 				if len(loaded) > 0 {
 					var names []string
 					for _, id := range loaded {
-						names = append(names, fmt.Sprintf("%s(%s)", toolPackTitle(id), id))
+						names = append(names, fmt.Sprintf("%s(%s)", toolPackTitleWithPacks(id, s.registry.Packs()), id))
 					}
 					msgParts = append(msgParts, "已加载工具包："+strings.Join(names, "、"))
 				}
@@ -1928,7 +1928,7 @@ func (s *Service) getOwnedAction(ctx context.Context, p principal.Principal, act
 }
 
 func (s *Service) loadSessionHistoryAndPacks(ctx context.Context, p principal.Principal, sessionID string, allowedTools []domain.ToolDef, progressive bool) ([]domain.ChatMessage, []string) {
-	staticSys := buildStaticSystemPrompt(allowedTools, progressive)
+	staticSys := buildStaticSystemPromptWithPacks(allowedTools, progressive, s.registry.Packs())
 	s.mu.Lock()
 	st, ok := s.sessions[sessionID]
 	s.mu.Unlock()

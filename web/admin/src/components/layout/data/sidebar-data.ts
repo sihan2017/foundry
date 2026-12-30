@@ -20,7 +20,7 @@ export type AppDomain = 'workspace' | 'platform'
 
 // Stable route identifiers map only to built-in routes. The server controls
 // which entries appear, with what labels and in which order and group.
-interface NavigationRoute {
+export interface NavigationRoute {
   url: string
   titleKey: string
   icon: LucideIcon
@@ -166,19 +166,39 @@ const groupTitles = new Map([
   ['menu:system', 'nav.systemGroup'],
 ])
 
+export function registerNavigationRoutes(
+  entries: Record<string, NavigationRoute>
+): void {
+  for (const [key, route] of Object.entries(entries)) {
+    navigationRoutes.set(key, route)
+  }
+}
+
+export function registerNavigationGroups(
+  entries: Record<string, string>
+): void {
+  for (const [code, titleKey] of Object.entries(entries)) {
+    groupTitles.set(code, titleKey)
+  }
+}
+
 export function menuTitleKey(code: string, routeKey: string) {
   return navigationRoutes.get(routeKey)?.titleKey ?? groupTitles.get(code)
 }
 
 export function getRouteKey(pathname: string): string | undefined {
+  let matchedKey: string | undefined
+  let matchedLen = -1
   for (const [key, { url, external }] of navigationRoutes) {
-    if (
-      !external &&
-      (pathname === url || (url !== '/' && pathname.startsWith(`${url}/`)))
-    ) {
-      return key
+    if (external) continue
+    const matches =
+      pathname === url || (url !== '/' && pathname.startsWith(`${url}/`))
+    if (matches && url.length > matchedLen) {
+      matchedKey = key
+      matchedLen = url.length
     }
   }
+  return matchedKey
 }
 
 export function getDomainForUrl(url: string): AppDomain {

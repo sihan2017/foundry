@@ -17,11 +17,7 @@ const (
 	maxLoadedPacksPerTurn = 2 // Cap simultaneously mounted domain packs to bound context size
 )
 
-type ToolPackMeta struct {
-	ID          string
-	Title       string
-	Description string
-}
+type ToolPackMeta = domain.ToolPackMeta
 
 var canonicalToolPacks = []ToolPackMeta{
 	{ID: "org", Title: "组织与人员", Description: "集团组织概览、组织架构树增删改查、标准岗位管理、员工查询/建档/调动/启停"},
@@ -32,8 +28,51 @@ var canonicalToolPacks = []ToolPackMeta{
 	{ID: "system", Title: "系统运维", Description: "系统审计日志检索、后台异步任务队列查询、失败任务重试与取消"},
 }
 
-func toolPackTitle(id string) string {
+func resolveToolPacks(allowedTools []domain.ToolDef, extraPacks []ToolPackMeta) []ToolPackMeta {
+	out := make([]ToolPackMeta, 0, len(canonicalToolPacks)+len(extraPacks))
+	index := make(map[string]int, len(canonicalToolPacks)+len(extraPacks))
 	for _, p := range canonicalToolPacks {
+		index[p.ID] = len(out)
+		out = append(out, p)
+	}
+	extras := append([]ToolPackMeta(nil), extraPacks...)
+	sort.Slice(extras, func(i, j int) bool { return extras[i].ID < extras[j].ID })
+	for _, p := range extras {
+		if p.ID == "" {
+			continue
+		}
+		if pos, ok := index[p.ID]; ok {
+			out[pos] = p
+		} else {
+			index[p.ID] = len(out)
+			out = append(out, p)
+		}
+	}
+	var inferred []string
+	seenInferred := make(map[string]bool)
+	for _, t := range allowedTools {
+		cat := strings.TrimSpace(t.Category)
+		if cat == "" {
+			continue
+		}
+		if _, known := index[cat]; !known && !seenInferred[cat] {
+			seenInferred[cat] = true
+			inferred = append(inferred, cat)
+		}
+	}
+	sort.Strings(inferred)
+	for _, cat := range inferred {
+		out = append(out, ToolPackMeta{ID: cat, Title: cat, Description: cat + " 扩展工具包"})
+	}
+	return out
+}
+
+func toolPackTitle(id string) string {
+	return toolPackTitleWithPacks(id, nil)
+}
+
+func toolPackTitleWithPacks(id string, extraPacks []ToolPackMeta) string {
+	for _, p := range resolveToolPacks(nil, extraPacks) {
 		if p.ID == id {
 			return p.Title
 		}
@@ -41,9 +80,9 @@ func toolPackTitle(id string) string {
 	return id
 }
 
-func buildLoadToolPackMetaTool() domain.ToolDef {
-	ids := make([]string, 0, len(canonicalToolPacks))
-	for _, p := range canonicalToolPacks {
+func buildLoadToolPackMetaTool(packs []ToolPackMeta) domain.ToolDef {
+	ids := make([]string, 0, len(packs))
+	for _, p := range packs {
 		ids = append(ids, p.ID)
 	}
 	return domain.ToolDef{
@@ -83,6 +122,10 @@ func buildUnloadToolPackMetaTool() domain.ToolDef {
 // per-user, per-route, or per-turn dynamic tokens so upstream LLM providers
 // achieve maximum KV / Prompt Prefix Cache hit rates across requests.
 func buildStaticSystemPrompt(allowedTools []domain.ToolDef, progressive bool) string {
+	return buildStaticSystemPromptWithPacks(allowedTools, progressive, nil)
+}
+
+func buildStaticSystemPromptWithPacks(allowedTools []domain.ToolDef, progressive bool, extraPacks []ToolPackMeta) string {
 	var b strings.Builder
 	b.WriteString("你是 Foundry 企业应用基座的内置智能助手「铸灵」。\n")
 	b.WriteString("核心工作准则：\n")
@@ -106,7 +149,7 @@ func buildStaticSystemPrompt(allowedTools []domain.ToolDef, progressive bool) st
 			}
 			counts[cat]++
 		}
-		for _, pack := range canonicalToolPacks {
+		for _, pack := range resolveToolPacks(allowedTools, extraPacks) {
 			if cnt := counts[pack.ID]; cnt > 0 {
 				fmt.Fprintf(&b, "- `%s`（%s，%d 个工具）：%s\n", pack.ID, pack.Title, cnt, pack.Description)
 			}
@@ -147,6 +190,10 @@ func appendDynamicRuntimeContext(userContent string, p principal.Principal, exec
 // for the current LLM step: core meta-tools first, then tools from loaded packs
 // sorted canonically by (pack order, tool name).
 func assembleActiveTools(allowedTools []domain.ToolDef, execMode string, progressive bool, loadedPacks []string) []domain.ToolDef {
+	return assembleActiveToolsWithPacks(allowedTools, execMode, progressive, loadedPacks, nil)
+}
+
+func assembleActiveToolsWithPacks(allowedTools []domain.ToolDef, execMode string, progressive bool, loadedPacks []string, extraPacks []ToolPackMeta) []domain.ToolDef {
 	if !progressive {
 		out := make([]domain.ToolDef, 0, len(allowedTools)+1)
 		if execMode == "plan" {
@@ -156,8 +203,9 @@ func assembleActiveTools(allowedTools []domain.ToolDef, execMode string, progres
 		return out
 	}
 
+	packs := resolveToolPacks(allowedTools, extraPacks)
 	out := make([]domain.ToolDef, 0, 16)
-	out = append(out, buildLoadToolPackMetaTool(), buildUnloadToolPackMetaTool())
+	out = append(out, buildLoadToolPackMetaTool(packs), buildUnloadToolPackMetaTool())
 	if execMode == "plan" {
 		out = append(out, buildPlanMetaTool())
 	}
@@ -167,8 +215,8 @@ func assembleActiveTools(allowedTools []domain.ToolDef, execMode string, progres
 		loadedSet[id] = true
 	}
 
-	packRank := make(map[string]int, len(canonicalToolPacks))
-	for idx, p := range canonicalToolPacks {
+	packRank := make(map[string]int, len(packs))
+	for idx, p := range packs {
 		packRank[p.ID] = idx
 	}
 

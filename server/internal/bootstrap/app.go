@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -48,17 +49,22 @@ type App struct {
 	RateLimit ratelimit.Limiter
 	EventBus  eventbus.Driver
 	Scheduler *scheduler.Scheduler
+	UoW       uow.UnitOfWork
 
-	Orgs          *org.Module
-	Authz         *authz.Module
-	IAM           *iam.Module
-	OrgSync       *orgsync.Module
-	Meta          *meta.Module
-	DSH           *dsh.Module
-	Audit         *audit.Service
-	Agent         *agent.Module
+	Orgs    *org.Module
+	Authz   *authz.Module
+	IAM     *iam.Module
+	OrgSync *orgsync.Module
+	Meta    *meta.Module
+	DSH     *dsh.Module
+	Audit   *audit.Service
+	Agent   *agent.Module
 
 	Engine *gin.Engine
+
+	webFS            fs.FS
+	onRegisterRoutes func(r *gin.Engine, api *gin.RouterGroup, authMW gin.HandlerFunc, app *App)
+	onClose          func(ctx context.Context)
 }
 
 type orgHierarchyAdapter struct {
@@ -161,6 +167,10 @@ func (b bindingLookupAdapter) LookupOrgNames(ctx context.Context, tenantID strin
 }
 
 func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, error) {
+	return NewAppWithOptions(ctx, cfgPath, startScheduler, Options{})
+}
+
+func NewAppWithOptions(ctx context.Context, cfgPath string, startScheduler bool, opts Options) (*App, error) {
 	cfg, err := config.Load(cfgPath)
 	if err != nil {
 		return nil, err
@@ -205,8 +215,8 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 		bus = eventbus.NewRedis(ctx, rdb, "fde:events")
 	}
 
-	// Ensure schema is up-to-date
-	if err := migrate.Up(ctx, database.Pool); err != nil {
+	// Ensure core and extension schemas are up-to-date
+	if err := migrate.UpWithSources(ctx, database.Pool, opts.Migrations); err != nil {
 		closeStarted()
 		return nil, err
 	}
@@ -229,6 +239,9 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 	meta.RegisterPermissions(authzMod.Service.Registry())
 	agent.RegisterPermissions(authzMod.Service.Registry())
 	registerPageResources(authzMod.Service.Registry())
+	if opts.OnRegisterPermissions != nil {
+		opts.OnRegisterPermissions(authzMod.Service.Registry())
+	}
 
 	if err := authzMod.Service.Bootstrap(ctx, "default"); err != nil {
 		closeStarted()
@@ -320,32 +333,44 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 		})
 	})
 
+	app := &App{
+		Config:           cfg,
+		Logger:           log,
+		DB:               database,
+		Redis:            rdb,
+		KV:               kv,
+		RateLimit:        rl,
+		EventBus:         bus,
+		Scheduler:        sched,
+		UoW:              unitOfWork,
+		Orgs:             orgMod,
+		Authz:            authzMod,
+		IAM:              iamMod,
+		OrgSync:          syncMod,
+		Meta:             metaMod,
+		DSH:              dshMod,
+		Audit:            auditSvc,
+		Agent:            agentMod,
+		webFS:            opts.WebFS,
+		onRegisterRoutes: opts.OnRegisterRoutes,
+		onClose:          opts.OnClose,
+	}
+	registerBuiltinAgentTools(app)
+
+	if opts.OnInit != nil {
+		if err := opts.OnInit(ctx, app); err != nil {
+			app.Close(ctx)
+			return nil, fmt.Errorf("init host extensions: %w", err)
+		}
+	}
+
 	if startScheduler {
 		if err := sched.Start(ctx); err != nil {
-			closeStarted()
+			app.Close(ctx)
 			return nil, fmt.Errorf("start scheduler: %w", err)
 		}
 	}
 
-	app := &App{
-		Config:        cfg,
-		Logger:        log,
-		DB:            database,
-		Redis:         rdb,
-		KV:            kv,
-		RateLimit:     rl,
-		EventBus:      bus,
-		Scheduler:     sched,
-		Orgs:          orgMod,
-		Authz:         authzMod,
-		IAM:           iamMod,
-		OrgSync:       syncMod,
-		Meta:          metaMod,
-		DSH:           dshMod,
-		Audit:         auditSvc,
-		Agent:         agentMod,
-	}
-	registerBuiltinAgentTools(app)
 	app.Engine = app.buildRouter()
 	routes := map[string]bool{}
 	for _, route := range app.Engine.Routes() {
@@ -478,12 +503,18 @@ func (a *App) buildRouter() *gin.Engine {
 	})
 
 	a.registerJobRoutes(api, authMW)
+	if a.onRegisterRoutes != nil {
+		a.onRegisterRoutes(r, api, authMW, a)
+	}
 
-	web.RegisterStatic(r, a.Config)
+	web.RegisterStaticWithFS(r, a.Config, a.webFS)
 	return r
 }
 
 func (a *App) Close(ctx context.Context) {
+	if a.onClose != nil {
+		a.onClose(ctx)
+	}
 	if a.Scheduler != nil {
 		_ = a.Scheduler.Stop(ctx)
 	}

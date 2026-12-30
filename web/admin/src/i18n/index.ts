@@ -13,10 +13,41 @@ function loadInitialLocale(): Locale {
   return 'zh-CN'
 }
 
-const dictionaries = {
-  'zh-CN': zhCN,
-  'en-US': enUS,
-} as const
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function deepMerge(
+  target: Record<string, unknown>,
+  source: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...target }
+  for (const [key, val] of Object.entries(source)) {
+    const existing = out[key]
+    if (isPlainRecord(existing) && isPlainRecord(val)) {
+      out[key] = deepMerge(existing, val)
+    } else {
+      out[key] = val
+    }
+  }
+  return out
+}
+
+const dictionaries: Record<Locale, Record<string, unknown>> = {
+  'zh-CN': deepMerge({}, zhCN as unknown as Record<string, unknown>),
+  'en-US': deepMerge({}, enUS as unknown as Record<string, unknown>),
+}
+
+export function registerI18nMessages(
+  messages: Partial<Record<Locale, Record<string, unknown>>>
+): void {
+  if (messages['zh-CN']) {
+    dictionaries['zh-CN'] = deepMerge(dictionaries['zh-CN'], messages['zh-CN'])
+  }
+  if (messages['en-US']) {
+    dictionaries['en-US'] = deepMerge(dictionaries['en-US'], messages['en-US'])
+  }
+}
 
 function lookup(obj: Record<string, unknown>, path: string): string {
   const parts = path.split('.')

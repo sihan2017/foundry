@@ -49,6 +49,7 @@ interfaces/http  --->  application  --->  domain  <---  infrastructure
 - `server/internal/shared/secretbox`：域隔离 AES-256-GCM 认证加密原语。
 - `server/internal/shared/events`：用于允许丢失通知的轻量事件契约（不承载合规审计）。
 - `server/pkg/authsdk`：供外部用户端服务复用的 JWT / Cookie 验签与 `Principal` 解析 SDK。
+- `server/pkg/host`：供下游单二进制宿主项目（如 Monorepo 根仓）零侵入装配扩展迁移、权限目录、路由、River 后台任务、Agent 工具包与合并后前端静态资源的公开宿主扩展接缝（零 `internal/` 类型暴露）；配套前端扩展入口位于 `web/admin/src/host/index.ts`。
 
 ## 7. 专项细则索引
 

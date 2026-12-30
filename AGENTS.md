@@ -45,6 +45,7 @@ Go (Gin) + React (shadcn-admin) 的**模块化单体**后台管理底座：
 │   ├── configs/config.yaml   # 默认配置（可被 FDE_* 环境变量覆盖）
 │   ├── migrations/           # goose SQL 迁移（go:embed，启动时自动执行）
 │   ├── pkg/authsdk/          # 对外可复用的验签 + Principal 解析 SDK
+│   ├── pkg/host/             # 单二进制宿主扩展接缝（迁移、权限、路由、River 任务、Agent 工具包、自定义 WebFS）
 │   └── internal/
 │       ├── bootstrap/        # 依赖装配、驱动选择、路由注册（app.go）、Agent 工具注册（agent_tools.go）
 │       ├── platform/         # config/db/cache/kvstore/ratelimit/eventbus/locker/scheduler/web(embed)

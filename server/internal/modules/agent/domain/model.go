@@ -78,14 +78,52 @@ type ToolPolicyRepository interface {
 	UpsertToolPolicy(ctx context.Context, policy ToolPolicy) error
 }
 
-// ToolRegistry holds all business tools registered by modules at bootstrap time.
+// ToolPackMeta describes one progressively loaded domain tool pack.
+type ToolPackMeta struct {
+	ID          string
+	Title       string
+	Description string
+}
+
+// ToolRegistry holds all business tools and optional custom domain packs
+// registered by modules and host extensions at bootstrap time.
 type ToolRegistry struct {
 	mu    sync.RWMutex
 	tools map[string]ToolDef
+	packs map[string]ToolPackMeta
 }
 
 func NewToolRegistry() *ToolRegistry {
-	return &ToolRegistry{tools: make(map[string]ToolDef)}
+	return &ToolRegistry{
+		tools: make(map[string]ToolDef),
+		packs: make(map[string]ToolPackMeta),
+	}
+}
+
+func (r *ToolRegistry) RegisterPack(meta ToolPackMeta) {
+	if meta.ID == "" {
+		return
+	}
+	if meta.Title == "" {
+		meta.Title = meta.ID
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.packs == nil {
+		r.packs = make(map[string]ToolPackMeta)
+	}
+	r.packs[meta.ID] = meta
+}
+
+func (r *ToolRegistry) Packs() []ToolPackMeta {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]ToolPackMeta, 0, len(r.packs))
+	for _, p := range r.packs {
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
 }
 
 func (r *ToolRegistry) Register(def ToolDef) {

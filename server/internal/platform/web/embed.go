@@ -16,6 +16,12 @@ var distFS embed.FS
 
 // RegisterStatic mounts /config.js (always) and embedded SPA routes (when cfg.EmbedWeb() is true).
 func RegisterStatic(r *gin.Engine, cfg *config.Config) {
+	RegisterStaticWithFS(r, cfg, nil)
+}
+
+// RegisterStaticWithFS mounts /config.js and serves the embedded SPA from
+// customFS when non-nil, falling back to Foundry's built-in embedded dist.
+func RegisterStaticWithFS(r *gin.Engine, cfg *config.Config, customFS fs.FS) {
 	r.GET("/config.js", func(c *gin.Context) {
 		payload := map[string]any{
 			"title":      cfg.Web.Title,
@@ -34,8 +40,8 @@ func RegisterStatic(r *gin.Engine, cfg *config.Config) {
 		return
 	}
 
-	sub, err := fs.Sub(distFS, "dist")
-	if err != nil {
+	sub := resolveDistFS(customFS)
+	if sub == nil {
 		return
 	}
 	fileServer := http.FileServer(http.FS(sub))
@@ -87,4 +93,23 @@ func RegisterStatic(r *gin.Engine, cfg *config.Config) {
 		}
 		c.Data(http.StatusOK, "text/html; charset=utf-8", indexBytes)
 	})
+}
+
+func resolveDistFS(customFS fs.FS) fs.FS {
+	if customFS == nil {
+		sub, err := fs.Sub(distFS, "dist")
+		if err != nil {
+			return nil
+		}
+		return sub
+	}
+	if _, err := fs.Stat(customFS, "index.html"); err == nil {
+		return customFS
+	}
+	if sub, err := fs.Sub(customFS, "dist"); err == nil {
+		if _, statErr := fs.Stat(sub, "index.html"); statErr == nil {
+			return sub
+		}
+	}
+	return customFS
 }

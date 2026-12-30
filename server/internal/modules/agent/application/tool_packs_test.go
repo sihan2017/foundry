@@ -88,3 +88,39 @@ func TestProgressiveToolPackLoadUnloadAndLRUEviction(t *testing.T) {
 		t.Fatalf("expected 3 core meta-tools after unload all, got %d", len(afterUnload))
 	}
 }
+
+func TestCustomExtensionToolPacksSupportProgressiveLoading(t *testing.T) {
+	tools := append(makeSamplePlatformTools(), domain.ToolDef{
+		Name:      "list_ext_blueprints",
+		Title:     "查询蓝图",
+		Category:  "ext_domain",
+		RiskLevel: domain.RiskRead,
+	})
+	extraPacks := []ToolPackMeta{{
+		ID:          "ext_domain",
+		Title:       "扩展域",
+		Description: "宿主扩展注册的业务工具包",
+	}}
+
+	prompt := buildStaticSystemPromptWithPacks(tools, true, extraPacks)
+	if !strings.Contains(prompt, "`ext_domain`（扩展域，1 个工具）") {
+		t.Fatalf("expected custom pack in static prompt, got:\n%s", prompt)
+	}
+	if got := toolPackTitleWithPacks("ext_domain", extraPacks); got != "扩展域" {
+		t.Fatalf("expected custom pack title, got %q", got)
+	}
+
+	mounted := assembleActiveToolsWithPacks(tools, "plan", true, []string{"ext_domain"}, extraPacks)
+	var found bool
+	for _, tool := range mounted {
+		if tool.Name == "list_ext_blueprints" {
+			found = true
+		}
+		if tool.Name == loadToolPackName && !strings.Contains(tool.Description, "ext_domain") {
+			t.Fatalf("load_tool_pack description missing custom pack: %s", tool.Description)
+		}
+	}
+	if !found {
+		t.Fatalf("expected custom extension tool to be mounted when ext_domain is loaded")
+	}
+}
