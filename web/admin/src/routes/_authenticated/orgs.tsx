@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useI18n } from '@/i18n'
 import {
@@ -27,79 +32,40 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Can } from '@/components/can'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { OrgTreeSelect } from '@/components/pickers/org-tree-select'
-import { UserSelect } from '@/components/pickers/user-select'
 import { QueryState } from '@/components/query-state'
+import { StatusBadge } from '@/components/status-badge'
 import { TopBarActions } from '@/components/top-bar-actions'
+import {
+  DataTableShell,
+  PageHeader,
+  SplitWorkspace,
+} from '@/components/workspace'
+import {
+  OrgCreateDrawer,
+  OrgEditDrawer,
+  PositionDialog,
+} from '@/features/orgs/org-dialogs'
+import { OrgPositionsTab } from '@/features/orgs/org-positions-tab'
+import {
+  filterOrgTreeNodes,
+  ORG_TYPES,
+  type DeptMember,
+  type OrgCreateFormState,
+  type OrgEditFormState,
+  type Position,
+  type PositionFormState,
+} from '@/features/orgs/org-types'
 
 export const Route = createFileRoute('/_authenticated/orgs')({
   component: OrgsPage,
 })
-
-interface Position {
-  id: string
-  code: string
-  name: string
-  description: string
-  status: string
-  source: string
-}
-
-interface DeptMember {
-  id: string
-  code: string
-  username: string
-  display_name: string
-  gender: string
-  phone: string
-  title: string
-  avatar_url: string
-  status: string
-}
-
-const ORG_TYPES = [
-  'group',
-  'division',
-  'company',
-  'center',
-  'department',
-  'section',
-  'team',
-]
-
-function filterTree(nodes: OrgTreeNode[], q: string): OrgTreeNode[] {
-  if (!q) return nodes
-  const kw = q.toLowerCase()
-  const out: OrgTreeNode[] = []
-  for (const n of nodes) {
-    const match =
-      n.name.toLowerCase().includes(kw) || n.code.toLowerCase().includes(kw)
-    const kids = n.children ? filterTree(n.children, q) : []
-    if (match || kids.length > 0) out.push({ ...n, children: kids })
-  }
-  return out
-}
 
 function OrgsPage() {
   const { t } = useI18n()
@@ -112,29 +78,30 @@ function OrgsPage() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [selectedOrgId, setSelectedOrgId] = useState<string>('')
   const [memberPage, setMemberPage] = useState(1)
+  const [memberPageSize, setMemberPageSize] = useState(10)
 
   const [createOrgOpen, setCreateOrgOpen] = useState(false)
-  const [orgForm, setOrgForm] = useState({
-    parent_id: null as string | null,
+  const [orgForm, setOrgForm] = useState<OrgCreateFormState>({
+    parent_id: null,
     code: '',
     name: '',
     org_type: 'department',
     description: '',
-    leader_id: null as string | null,
+    leader_id: null,
   })
 
   const [editOrgOpen, setEditOrgOpen] = useState(false)
-  const [editOrgForm, setEditOrgForm] = useState({
+  const [editOrgForm, setEditOrgForm] = useState<OrgEditFormState>({
     name: '',
     org_type: 'department',
     description: '',
-    leader_id: null as string | null,
-    parent_id: null as string | null,
+    leader_id: null,
+    parent_id: null,
   })
 
   const [posDialogOpen, setPosDialogOpen] = useState(false)
   const [editingPos, setEditingPos] = useState<Position | null>(null)
-  const [posForm, setPosForm] = useState({
+  const [posForm, setPosForm] = useState<PositionFormState>({
     code: '',
     name: '',
     description: '',
@@ -147,6 +114,7 @@ function OrgsPage() {
   const {
     data: tree = [],
     isLoading: treeLoading,
+    isFetching: treeFetching,
     error: treeError,
     refetch: refetchTree,
   } = useQuery({
@@ -157,6 +125,7 @@ function OrgsPage() {
   const {
     data: positions = [],
     isLoading: posLoading,
+    isFetching: posFetching,
     error: posError,
     refetch: refetchPositions,
   } = useQuery({
@@ -171,20 +140,27 @@ function OrgsPage() {
     [flat, selectedOrgId, tree]
   )
 
-  const { data: membersPage } = useQuery({
-    queryKey: ['org-members', selectedOrg?.id, memberPage],
+  const {
+    data: membersPage,
+    isLoading: membersLoading,
+    isFetching: membersFetching,
+    error: membersError,
+    refetch: refetchMembers,
+  } = useQuery({
+    queryKey: ['org-members', selectedOrg?.id, memberPage, memberPageSize],
     queryFn: () =>
       apiGet<{ items: DeptMember[]; total: number }>('/api/v1/users', {
         org_id: selectedOrg!.id,
         include_children: 'false',
         page: memberPage,
-        page_size: 10,
+        page_size: memberPageSize,
       }),
     enabled: !!selectedOrg?.id && can('api:org.user.list'),
+    placeholderData: keepPreviousData,
   })
 
   const visibleTree = useMemo(
-    () => filterTree(tree, treeSearch.trim()),
+    () => filterOrgTreeNodes(tree, treeSearch.trim()),
     [tree, treeSearch]
   )
 
@@ -207,7 +183,7 @@ function OrgsPage() {
     onSuccess: () => {
       toast.success(t('common.save'))
       setCreateOrgOpen(false)
-      qc.invalidateQueries({ queryKey: ['orgs-tree'] })
+      void qc.invalidateQueries({ queryKey: ['orgs-tree'] })
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -226,7 +202,7 @@ function OrgsPage() {
     onSuccess: () => {
       toast.success(t('common.save'))
       setEditOrgOpen(false)
-      qc.invalidateQueries({ queryKey: ['orgs-tree'] })
+      void qc.invalidateQueries({ queryKey: ['orgs-tree'] })
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -237,7 +213,7 @@ function OrgsPage() {
       toast.success(t('common.delete'))
       setDeleteOrgTarget(null)
       setSelectedOrgId('')
-      qc.invalidateQueries({ queryKey: ['orgs-tree'] })
+      void qc.invalidateQueries({ queryKey: ['orgs-tree'] })
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -254,7 +230,7 @@ function OrgsPage() {
       toast.success(t('common.save'))
       setPosDialogOpen(false)
       setEditingPos(null)
-      qc.invalidateQueries({ queryKey: ['positions'] })
+      void qc.invalidateQueries({ queryKey: ['positions'] })
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -264,7 +240,7 @@ function OrgsPage() {
     onSuccess: () => {
       toast.success(t('common.delete'))
       setDeletePosTarget(null)
-      qc.invalidateQueries({ queryKey: ['positions'] })
+      void qc.invalidateQueries({ queryKey: ['positions'] })
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -278,46 +254,65 @@ function OrgsPage() {
         <div key={n.id}>
           <div
             className={cn(
-              'flex cursor-pointer items-center gap-1.5 rounded px-2 py-1.5 text-xs hover:bg-accent',
+              'flex items-center gap-1 rounded py-0.5 pe-2 text-xs hover:bg-accent',
               isSel && 'bg-primary/10 font-medium text-primary'
             )}
             style={{ paddingLeft: `${n.depth * 14 + 6}px` }}
-            onClick={() => {
-              setSelectedOrgId(n.id)
-              setMemberPage(1)
-            }}
           >
             <button
               type='button'
+              aria-expanded={hasKids ? openNode : undefined}
+              aria-label={n.name}
+              disabled={!hasKids}
               className={cn(
-                'flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-muted',
+                'flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
                 !hasKids && 'invisible'
               )}
-              onClick={(e) => {
-                e.stopPropagation()
+              onClick={() =>
                 setExpanded((p) => ({ ...p, [n.id]: !openNode }))
-              }}
+              }
             >
               {openNode ? (
-                <ChevronDown className='h-3.5 w-3.5' />
+                <ChevronDown className='h-3.5 w-3.5' aria-hidden='true' />
               ) : (
-                <ChevronRight className='h-3.5 w-3.5' />
+                <ChevronRight className='h-3.5 w-3.5' aria-hidden='true' />
               )}
             </button>
-            <span className='flex-1 truncate'>
-              {t('common.orgNameCode', { name: n.name, code: n.code })}
-            </span>
-            <Badge
-              variant='outline'
-              className='px-1 py-0 font-mono text-[10px]'
+            <button
+              type='button'
+              className='flex min-w-0 flex-1 items-center gap-1.5 rounded py-1 text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden'
+              onClick={() => {
+                setSelectedOrgId(n.id)
+                setMemberPage(1)
+              }}
             >
-              {n.total_user_count ?? '—'}
-            </Badge>
+              <span className='min-w-0 flex-1 truncate'>
+                {t('common.orgNameCode', { name: n.name, code: n.code })}
+              </span>
+              <Badge
+                variant='outline'
+                className='shrink-0 px-1 py-0 font-mono text-[10px] tabular-nums'
+              >
+                {n.total_user_count ?? '—'}
+              </Badge>
+            </button>
           </div>
           {hasKids && openNode && renderTree(n.children!)}
         </div>
       )
     })
+
+  const openCreateChild = (parent: OrgTreeNode) => {
+    setOrgForm({
+      parent_id: parent.id,
+      code: '',
+      name: '',
+      org_type: ORG_TYPES[Math.min(parent.depth + 1, ORG_TYPES.length - 1)],
+      description: '',
+      leader_id: null,
+    })
+    setCreateOrgOpen(true)
+  }
 
   return (
     <>
@@ -325,81 +320,90 @@ function OrgsPage() {
         <TopBarActions />
       </Header>
 
-      <Main className='space-y-3'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
-            {t('orgs.title')}
-          </h1>
-          <p className='text-sm text-muted-foreground'>{t('orgs.subtitle')}</p>
-        </div>
+      <Main fixed className='gap-3 py-3 sm:py-3.5'>
+        <PageHeader title={t('orgs.title')} description={t('orgs.subtitle')} />
 
-        <Tabs defaultValue='tree'>
-          <TabsList>
+        <Tabs defaultValue='tree' className='flex min-h-0 flex-1 flex-col gap-3'>
+          <TabsList className='w-fit shrink-0'>
             <TabsTrigger value='tree'>{t('orgs.tabTree')}</TabsTrigger>
             {canSeePositions && (
-              <TabsTrigger value='positions'>
+              <TabsTrigger value='positions' className='tabular-nums'>
                 {t('orgs.tabPositions')} ({positions.length})
               </TabsTrigger>
             )}
           </TabsList>
 
-          <TabsContent value='tree' className='mt-4'>
-            <div className='grid gap-4 lg:grid-cols-12'>
-              {/* Left 600-Node Tree */}
-              <Card className='lg:col-span-5'>
-                <CardHeader className='space-y-2 pb-3'>
-                  <div className='flex items-center justify-between'>
-                    <CardTitle className='text-base'>
-                      {t('orgs.treeTitle')} ({flat.length})
-                    </CardTitle>
-                    <Can perm='ui:orgs:manage'>
-                      <Can perm='api:org.organization.create'>
-                        <Button
-                          size='sm'
-                          variant='outline'
-                          onClick={() => {
-                            setOrgForm({
-                              parent_id: null,
-                              code: '',
-                              name: '',
-                              org_type: 'group',
-                              description: '',
-                              leader_id: null,
-                            })
-                            setCreateOrgOpen(true)
-                          }}
-                        >
-                          <Plus className='mr-1 h-3.5 w-3.5' />{' '}
-                          {t('orgs.createRootOrg')}
-                        </Button>
+          <TabsContent
+            value='tree'
+            className='mt-0 flex min-h-0 flex-1 flex-col overflow-hidden'
+          >
+            <SplitWorkspace
+              className='lg:grid-cols-[18.5rem_minmax(0,1fr)] xl:grid-cols-[19.5rem_minmax(0,1fr)]'
+              aside={
+                <>
+                  <div className='shrink-0 space-y-2 border-b border-border p-3'>
+                    <div className='flex items-center justify-between gap-2'>
+                      <span className='text-xs font-semibold text-foreground tabular-nums'>
+                        {t('orgs.treeTitle')} ({flat.length})
+                      </span>
+                      <Can perm='ui:orgs:manage'>
+                        <Can perm='api:org.organization.create'>
+                          <Button
+                            size='sm'
+                            variant='outline'
+                            className='h-7 px-2 text-xs'
+                            onClick={() => {
+                              setOrgForm({
+                                parent_id: null,
+                                code: '',
+                                name: '',
+                                org_type: 'group',
+                                description: '',
+                                leader_id: null,
+                              })
+                              setCreateOrgOpen(true)
+                            }}
+                          >
+                            <Plus className='mr-1 h-3.5 w-3.5' />{' '}
+                            {t('orgs.createRootOrg')}
+                          </Button>
+                        </Can>
                       </Can>
-                    </Can>
+                    </div>
+                    <div className='relative'>
+                      <Search className='absolute top-2 left-2.5 h-3.5 w-3.5 text-muted-foreground' />
+                      <Input
+                        placeholder={t('common.searchOrg')}
+                        className='h-8 pl-8 text-xs'
+                        value={treeSearch}
+                        onChange={(e) => setTreeSearch(e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div className='relative'>
-                    <Search className='absolute top-2.5 left-2.5 h-3.5 w-3.5 text-muted-foreground' />
-                    <Input
-                      placeholder={t('common.searchOrg')}
-                      className='h-8 pl-8 text-xs'
-                      value={treeSearch}
-                      onChange={(e) => setTreeSearch(e.target.value)}
-                    />
+                  <div className='min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-2'>
+                    <QueryState
+                      isLoading={treeLoading}
+                      isFetching={treeFetching}
+                      error={treeError}
+                      isEmpty={visibleTree.length === 0}
+                      emptyText={t('common.noResults')}
+                      onRetry={() => void refetchTree()}
+                      skeleton={
+                        <div className='space-y-1.5 py-1'>
+                          <Skeleton className='h-7 w-full' />
+                          <Skeleton className='h-7 w-5/6' />
+                          <Skeleton className='h-7 w-4/5' />
+                          <Skeleton className='h-7 w-3/4' />
+                        </div>
+                      }
+                    >
+                      {renderTree(visibleTree)}
+                    </QueryState>
                   </div>
-                </CardHeader>
-                <CardContent className='max-h-[640px] space-y-0.5 overflow-y-auto px-2 pb-3'>
-                  <QueryState
-                    isLoading={treeLoading}
-                    error={treeError}
-                    isEmpty={visibleTree.length === 0}
-                    emptyText={t('common.noResults')}
-                    onRetry={() => refetchTree()}
-                  >
-                    {renderTree(visibleTree)}
-                  </QueryState>
-                </CardContent>
-              </Card>
-
-              {/* Right Selected Org Workspace */}
-              <div className='space-y-4 lg:col-span-7'>
+                </>
+              }
+            >
+              <div className='flex min-h-0 flex-1 flex-col gap-3 overflow-hidden'>
                 {!selectedOrg ? (
                   <Card>
                     <CardContent className='py-12 text-center text-sm text-muted-foreground'>
@@ -408,13 +412,13 @@ function OrgsPage() {
                   </Card>
                 ) : (
                   <>
-                    <Card>
+                    <Card className='shrink-0'>
                       <CardHeader>
                         <div className='flex flex-wrap items-start justify-between gap-2'>
-                          <div>
-                            <div className='flex items-center gap-2'>
-                              <Building2 className='h-5 w-5 text-primary' />
-                              <CardTitle className='text-lg'>
+                          <div className='min-w-0'>
+                            <div className='flex flex-wrap items-center gap-2'>
+                              <Building2 className='h-5 w-5 shrink-0 text-primary' />
+                              <CardTitle className='truncate text-lg'>
                                 {t('common.orgNameCode', {
                                   name: selectedOrg.name,
                                   code: selectedOrg.code,
@@ -436,23 +440,7 @@ function OrgsPage() {
                                 <Button
                                   size='sm'
                                   variant='outline'
-                                  onClick={() => {
-                                    setOrgForm({
-                                      parent_id: selectedOrg.id,
-                                      code: '',
-                                      name: '',
-                                      org_type:
-                                        ORG_TYPES[
-                                          Math.min(
-                                            selectedOrg.depth + 1,
-                                            ORG_TYPES.length - 1
-                                          )
-                                        ],
-                                      description: '',
-                                      leader_id: null,
-                                    })
-                                    setCreateOrgOpen(true)
-                                  }}
+                                  onClick={() => openCreateChild(selectedOrg)}
                                 >
                                   <Plus className='mr-1 h-3.5 w-3.5' />{' '}
                                   {t('orgs.createChildOrg')}
@@ -481,8 +469,9 @@ function OrgsPage() {
                               </Can>
                               <Can perm='api:org.organization.delete'>
                                 <Button
-                                  size='sm'
+                                  size='icon'
                                   variant='ghost'
+                                  className='size-8'
                                   aria-label={t('orgs.deleteOrg')}
                                   onClick={() =>
                                     setDeleteOrgTarget(selectedOrg)
@@ -495,32 +484,32 @@ function OrgsPage() {
                           </Can>
                         </div>
                       </CardHeader>
-                      <CardContent className='grid grid-cols-2 gap-3 text-sm sm:grid-cols-4'>
-                        <div className='rounded border p-2.5'>
+                      <CardContent className='grid grid-cols-2 gap-2.5 text-sm sm:grid-cols-4'>
+                        <div className='rounded border border-border p-2.5'>
                           <div className='text-xs text-muted-foreground'>
                             {t('orgs.depthLevel')}
                           </div>
-                          <div className='mt-0.5 font-mono font-semibold'>
+                          <div className='mt-0.5 font-mono font-semibold tabular-nums'>
                             L{selectedOrg.depth}
                           </div>
                         </div>
-                        <div className='rounded border p-2.5'>
+                        <div className='rounded border border-border p-2.5'>
                           <div className='text-xs text-muted-foreground'>
                             {t('orgs.directUsers')}
                           </div>
-                          <div className='mt-0.5 font-mono font-semibold'>
+                          <div className='mt-0.5 font-mono font-semibold tabular-nums'>
                             {selectedOrg.direct_user_count ?? '—'}
                           </div>
                         </div>
-                        <div className='rounded border p-2.5'>
+                        <div className='rounded border border-border p-2.5'>
                           <div className='text-xs text-muted-foreground'>
                             {t('orgs.totalUsers')}
                           </div>
-                          <div className='mt-0.5 font-mono font-semibold'>
+                          <div className='mt-0.5 font-mono font-semibold tabular-nums'>
                             {selectedOrg.total_user_count ?? '—'}
                           </div>
                         </div>
-                        <div className='rounded border p-2.5'>
+                        <div className='rounded border border-border p-2.5'>
                           <div className='text-xs text-muted-foreground'>
                             {t('orgs.leader')}
                           </div>
@@ -533,107 +522,145 @@ function OrgsPage() {
                       </CardContent>
                     </Card>
 
-                    <Card>
-                      <CardContent className='pt-4'>
-                        <Tabs defaultValue='members'>
-                          <TabsList>
-                            <TabsTrigger value='members'>
-                              <UsersIcon className='mr-1.5 h-3.5 w-3.5' />{' '}
-                              {t('orgs.membersTab')} (
-                              {membersPage?.total ??
-                                selectedOrg.direct_user_count}
-                              )
-                            </TabsTrigger>
-                            <TabsTrigger value='children'>
-                              {t('orgs.subOrgsTab')} (
-                              {selectedOrg.children?.length ?? 0})
-                            </TabsTrigger>
-                          </TabsList>
+                    <Tabs
+                      defaultValue='members'
+                      className='flex min-h-0 flex-1 flex-col gap-2.5'
+                    >
+                      <TabsList className='w-fit shrink-0'>
+                        <TabsTrigger value='members' className='tabular-nums'>
+                          <UsersIcon className='mr-1.5 h-3.5 w-3.5' />{' '}
+                          {t('orgs.membersTab')} (
+                          {membersPage?.total ?? selectedOrg.direct_user_count})
+                        </TabsTrigger>
+                        <TabsTrigger value='children' className='tabular-nums'>
+                          {t('orgs.subOrgsTab')} (
+                          {selectedOrg.children?.length ?? 0})
+                        </TabsTrigger>
+                      </TabsList>
 
-                          <TabsContent
-                            value='members'
-                            className='mt-3 space-y-3'
-                          >
-                            {(membersPage?.items || []).length === 0 ? (
-                              <div className='py-6 text-center text-xs text-muted-foreground'>
-                                {t('common.noResults')}
-                              </div>
-                            ) : (
-                              <div className='space-y-1.5'>
-                                {(membersPage?.items || []).map((m) => (
-                                  <div
+                      <TabsContent
+                        value='members'
+                        className='mt-0 flex min-h-0 flex-1 flex-col overflow-hidden'
+                      >
+                        <DataTableShell
+                          isLoading={membersLoading}
+                          isFetching={membersFetching}
+                          skeletonRows={5}
+                          skeletonColumns={4}
+                          pagination={{
+                            page: memberPage,
+                            pageSize: memberPageSize,
+                            total: membersPage?.total ?? 0,
+                            pageSizeOptions: [10, 20, 50],
+                            onPageChange: setMemberPage,
+                            onPageSizeChange: setMemberPageSize,
+                          }}
+                        >
+                          <table className='w-full border-separate border-spacing-0 text-xs'>
+                            <thead>
+                              <tr className='text-left text-muted-foreground'>
+                                <th className='px-3 py-2.5 font-semibold'>
+                                  {t('users.colUser')}
+                                </th>
+                                <th className='px-3 py-2.5 font-semibold'>
+                                  {t('users.colCodeUser')}
+                                </th>
+                                <th className='px-3 py-2.5 font-semibold'>
+                                  {t('users.colContact')}
+                                </th>
+                                <th className='px-3 py-2.5 text-right font-semibold'>
+                                  {t('users.colStatus')}
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {membersError ? (
+                                <tr>
+                                  <td colSpan={4} className='px-4 py-6'>
+                                    <QueryState
+                                      error={membersError}
+                                      isFetching={membersFetching}
+                                      onRetry={() => void refetchMembers()}
+                                    />
+                                  </td>
+                                </tr>
+                              ) : (membersPage?.items || []).length === 0 ? (
+                                <tr>
+                                  <td colSpan={4} className='px-4 py-8'>
+                                    <QueryState
+                                      isEmpty
+                                      emptyText={t('common.noResults')}
+                                    />
+                                  </td>
+                                </tr>
+                              ) : (
+                                (membersPage?.items || []).map((m) => (
+                                  <tr
                                     key={m.id}
-                                    className='flex items-center justify-between rounded border px-3 py-2 text-xs'
+                                    className='transition-colors hover:bg-muted/45'
                                   >
-                                    <div className='flex items-center gap-2.5'>
-                                      <Avatar className='h-7 w-7 rounded-md'>
-                                        <AvatarImage src={m.avatar_url} />
-                                        <AvatarFallback>
-                                          {m.display_name.slice(0, 1)}
-                                        </AvatarFallback>
-                                      </Avatar>
-                                      <div>
-                                        <div className='font-medium'>
-                                          {m.display_name}{' '}
-                                          <span className='font-mono text-muted-foreground'>
-                                            [{m.code}]
-                                          </span>
-                                        </div>
-                                        <div className='text-muted-foreground'>
-                                          {m.title || `@${m.username}`}
+                                    <td className='border-b border-border px-3 py-2'>
+                                      <div className='flex items-center gap-2.5'>
+                                        <Avatar className='h-7 w-7 shrink-0 rounded-md'>
+                                          <AvatarImage src={m.avatar_url} />
+                                          <AvatarFallback>
+                                            {m.display_name.slice(0, 1)}
+                                          </AvatarFallback>
+                                        </Avatar>
+                                        <div className='min-w-0'>
+                                          <div className='truncate font-medium'>
+                                            {m.display_name}
+                                          </div>
+                                          <div className='truncate text-muted-foreground'>
+                                            {m.title || `@${m.username}`}
+                                          </div>
                                         </div>
                                       </div>
-                                    </div>
-                                    <div className='flex items-center gap-2'>
-                                      <span className='font-mono text-muted-foreground'>
-                                        {m.phone}
-                                      </span>
-                                      <Badge
-                                        variant={
-                                          m.status === 'active'
-                                            ? 'default'
-                                            : 'destructive'
-                                        }
-                                      >
-                                        {m.status}
-                                      </Badge>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            {(membersPage?.total ?? 0) > 10 && (
-                              <div className='flex justify-end gap-2'>
-                                <Button
-                                  size='sm'
-                                  variant='outline'
-                                  disabled={memberPage <= 1}
-                                  onClick={() => setMemberPage((p) => p - 1)}
-                                >
-                                  {t('common.prevPage')}
-                                </Button>
-                                <Button
-                                  size='sm'
-                                  variant='outline'
-                                  disabled={
-                                    memberPage * 10 >= (membersPage?.total ?? 0)
-                                  }
-                                  onClick={() => setMemberPage((p) => p + 1)}
-                                >
-                                  {t('common.nextPage')}
-                                </Button>
-                              </div>
-                            )}
-                          </TabsContent>
+                                    </td>
+                                    <td className='border-b border-border px-3 py-2 font-mono text-muted-foreground'>
+                                      {m.code}
+                                    </td>
+                                    <td className='border-b border-border px-3 py-2 font-mono text-muted-foreground tabular-nums'>
+                                      {m.phone || '-'}
+                                    </td>
+                                    <td className='border-b border-border px-3 py-2 text-right'>
+                                      <StatusBadge status={m.status} />
+                                    </td>
+                                  </tr>
+                                ))
+                              )}
+                            </tbody>
+                          </table>
+                        </DataTableShell>
+                      </TabsContent>
 
-                          <TabsContent
-                            value='children'
-                            className='mt-3 space-y-1.5'
-                          >
+                      <TabsContent
+                        value='children'
+                        className='mt-0 flex min-h-0 flex-1 flex-col overflow-hidden'
+                      >
+                        <Card className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+                          <CardContent className='min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pt-4'>
                             {(selectedOrg.children || []).length === 0 ? (
-                              <div className='py-6 text-center text-xs text-muted-foreground'>
-                                {t('common.noResults')}
-                              </div>
+                              <QueryState
+                                isEmpty
+                                emptyText={t('common.noResults')}
+                                emptyAction={
+                                  can('ui:orgs:manage') &&
+                                  can('api:org.organization.create') ? (
+                                    <Button
+                                      type='button'
+                                      size='sm'
+                                      variant='outline'
+                                      onClick={() =>
+                                        openCreateChild(selectedOrg)
+                                      }
+                                    >
+                                      <Plus className='size-3.5' />
+                                      {t('orgs.createChildOrg')}
+                                    </Button>
+                                  ) : undefined
+                                }
+                              />
                             ) : (
                               (selectedOrg.children || []).map((ch) => (
                                 <button
@@ -643,342 +670,96 @@ function OrgsPage() {
                                     setSelectedOrgId(ch.id)
                                     setMemberPage(1)
                                   }}
-                                  className='flex w-full items-center justify-between rounded border px-3 py-2 text-left text-xs hover:bg-accent'
+                                  className='flex w-full items-center justify-between rounded border border-border px-3 py-2 text-left text-xs transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden'
                                 >
-                                  <span className='font-medium'>
+                                  <span className='min-w-0 truncate font-medium'>
                                     {t('common.orgNameCode', {
                                       name: ch.name,
                                       code: ch.code,
                                     })}
                                   </span>
-                                  <Badge variant='outline'>
+                                  <Badge
+                                    variant='outline'
+                                    className='shrink-0 tabular-nums'
+                                  >
                                     {ch.total_user_count ?? '—'}
                                   </Badge>
                                 </button>
                               ))
                             )}
-                          </TabsContent>
-                        </Tabs>
-                      </CardContent>
-                    </Card>
+                          </CardContent>
+                        </Card>
+                      </TabsContent>
+                    </Tabs>
                   </>
                 )}
               </div>
-            </div>
+            </SplitWorkspace>
           </TabsContent>
 
           {canSeePositions && (
-            <TabsContent value='positions' className='mt-4'>
-              <Card>
-                <CardHeader className='flex flex-row items-center justify-between'>
-                  <CardTitle className='text-base'>
-                    {t('orgs.tabPositions')}
-                  </CardTitle>
-                  <Can perm='ui:orgs:manage_positions'>
-                    <Can perm='api:org.position.create'>
-                      <Button
-                        size='sm'
-                        onClick={() => {
-                          setEditingPos(null)
-                          setPosForm({ code: '', name: '', description: '' })
-                          setPosDialogOpen(true)
-                        }}
-                      >
-                        <Plus className='mr-1 h-4 w-4' /> {t('orgs.createPos')}
-                      </Button>
-                    </Can>
-                  </Can>
-                </CardHeader>
-                <CardContent>
-                  <QueryState
-                    isLoading={posLoading}
-                    error={posError}
-                    isEmpty={positions.length === 0}
-                    emptyText={t('orgs.emptyPositions')}
-                    onRetry={() => refetchPositions()}
-                  >
-                    <div className='grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3'>
-                      {positions.map((p) => (
-                        <div
-                          key={p.id}
-                          className='flex items-start justify-between rounded-md border p-3 text-sm'
-                        >
-                          <div>
-                            <div className='font-medium'>
-                              {p.name}{' '}
-                              <span className='font-mono text-xs text-muted-foreground'>
-                                ({p.code})
-                              </span>
-                            </div>
-                            <div className='mt-1 text-xs text-muted-foreground'>
-                              {p.description || '-'}
-                            </div>
-                          </div>
-                          <Can perm='ui:orgs:manage_positions'>
-                            <div className='flex gap-1'>
-                              <Can perm='api:org.position.update'>
-                                <Button
-                                  size='sm'
-                                  variant='ghost'
-                                  onClick={() => {
-                                    setEditingPos(p)
-                                    setPosForm({
-                                      code: p.code,
-                                      name: p.name,
-                                      description: p.description,
-                                    })
-                                    setPosDialogOpen(true)
-                                  }}
-                                >
-                                  <Edit className='h-3.5 w-3.5' />
-                                </Button>
-                              </Can>
-                              <Can perm='api:org.position.delete'>
-                                <Button
-                                  size='sm'
-                                  variant='ghost'
-                                  aria-label={t('orgs.deletePosition')}
-                                  onClick={() => setDeletePosTarget(p)}
-                                >
-                                  <Trash2 className='h-3.5 w-3.5 text-destructive' />
-                                </Button>
-                              </Can>
-                            </div>
-                          </Can>
-                        </div>
-                      ))}
-                    </div>
-                  </QueryState>
-                </CardContent>
-              </Card>
+            <TabsContent
+              value='positions'
+              className='mt-0 flex min-h-0 flex-1 flex-col overflow-hidden'
+            >
+              <OrgPositionsTab
+                positions={positions}
+                isLoading={posLoading}
+                isFetching={posFetching}
+                error={posError}
+                onRetry={() => void refetchPositions()}
+                canCreate={
+                  can('ui:orgs:manage_positions') &&
+                  can('api:org.position.create')
+                }
+                onCreate={() => {
+                  setEditingPos(null)
+                  setPosForm({ code: '', name: '', description: '' })
+                  setPosDialogOpen(true)
+                }}
+                onEdit={(p) => {
+                  setEditingPos(p)
+                  setPosForm({
+                    code: p.code,
+                    name: p.name,
+                    description: p.description,
+                  })
+                  setPosDialogOpen(true)
+                }}
+                onDelete={setDeletePosTarget}
+              />
             </TabsContent>
           )}
         </Tabs>
 
-        {/* Create Org Dialog */}
-        <Dialog open={createOrgOpen} onOpenChange={setCreateOrgOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>
-                {orgForm.parent_id
-                  ? t('orgs.createChildOrg')
-                  : t('orgs.createRootOrg')}
-              </DialogTitle>
-            </DialogHeader>
-            <div className='grid gap-3 py-2'>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.parentOrg')}</Label>
-                <OrgTreeSelect
-                  value={orgForm.parent_id}
-                  onChange={(id) => setOrgForm({ ...orgForm, parent_id: id })}
-                />
-              </div>
-              <div className='grid grid-cols-2 gap-2'>
-                <div className='grid gap-1'>
-                  <Label className='text-xs'>{t('orgs.orgCode')}</Label>
-                  <Input
-                    value={orgForm.code}
-                    onChange={(e) =>
-                      setOrgForm({ ...orgForm, code: e.target.value })
-                    }
-                  />
-                </div>
-                <div className='grid gap-1'>
-                  <Label className='text-xs'>{t('orgs.orgType')}</Label>
-                  <Select
-                    value={orgForm.org_type}
-                    onValueChange={(v) =>
-                      setOrgForm({ ...orgForm, org_type: v })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ORG_TYPES.map((tp) => (
-                        <SelectItem key={tp} value={tp}>
-                          {t(`orgs.types.${tp}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.orgName')}</Label>
-                <Input
-                  value={orgForm.name}
-                  onChange={(e) =>
-                    setOrgForm({ ...orgForm, name: e.target.value })
-                  }
-                />
-              </div>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.leader')}</Label>
-                <UserSelect
-                  value={orgForm.leader_id}
-                  onChange={(id) => setOrgForm({ ...orgForm, leader_id: id })}
-                />
-              </div>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.description')}</Label>
-                <Input
-                  value={orgForm.description}
-                  onChange={(e) =>
-                    setOrgForm({ ...orgForm, description: e.target.value })
-                  }
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant='outline' onClick={() => setCreateOrgOpen(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                disabled={createOrgMut.isPending}
-                onClick={() => createOrgMut.mutate()}
-              >
-                {t('common.save')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <OrgCreateDrawer
+          open={createOrgOpen}
+          onOpenChange={setCreateOrgOpen}
+          form={orgForm}
+          onChange={setOrgForm}
+          isPending={createOrgMut.isPending}
+          onSubmit={() => createOrgMut.mutate()}
+        />
 
-        {/* Edit Org Dialog */}
-        <Dialog open={editOrgOpen} onOpenChange={setEditOrgOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('orgs.editOrg')}</DialogTitle>
-            </DialogHeader>
-            <div className='grid gap-3 py-2'>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.parentOrg')}</Label>
-                <OrgTreeSelect
-                  value={editOrgForm.parent_id}
-                  onChange={(id) =>
-                    setEditOrgForm({ ...editOrgForm, parent_id: id })
-                  }
-                />
-              </div>
-              <div className='grid grid-cols-2 gap-2'>
-                <div className='grid gap-1'>
-                  <Label className='text-xs'>{t('orgs.orgName')}</Label>
-                  <Input
-                    value={editOrgForm.name}
-                    onChange={(e) =>
-                      setEditOrgForm({ ...editOrgForm, name: e.target.value })
-                    }
-                  />
-                </div>
-                <div className='grid gap-1'>
-                  <Label className='text-xs'>{t('orgs.orgType')}</Label>
-                  <Select
-                    value={editOrgForm.org_type}
-                    onValueChange={(v) =>
-                      setEditOrgForm({ ...editOrgForm, org_type: v })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ORG_TYPES.map((tp) => (
-                        <SelectItem key={tp} value={tp}>
-                          {t(`orgs.types.${tp}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.leader')}</Label>
-                <UserSelect
-                  value={editOrgForm.leader_id}
-                  valueLabel={selectedOrg?.leader_name}
-                  onChange={(id) =>
-                    setEditOrgForm({ ...editOrgForm, leader_id: id })
-                  }
-                />
-              </div>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.description')}</Label>
-                <Input
-                  value={editOrgForm.description}
-                  onChange={(e) =>
-                    setEditOrgForm({
-                      ...editOrgForm,
-                      description: e.target.value,
-                    })
-                  }
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant='outline' onClick={() => setEditOrgOpen(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                disabled={updateOrgMut.isPending}
-                onClick={() => updateOrgMut.mutate()}
-              >
-                {t('common.save')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <OrgEditDrawer
+          open={editOrgOpen}
+          onOpenChange={setEditOrgOpen}
+          form={editOrgForm}
+          leaderName={selectedOrg?.leader_name}
+          onChange={setEditOrgForm}
+          isPending={updateOrgMut.isPending}
+          onSubmit={() => updateOrgMut.mutate()}
+        />
 
-        {/* Create/Edit Position Dialog */}
-        <Dialog open={posDialogOpen} onOpenChange={setPosDialogOpen}>
-          <DialogContent className='max-w-sm'>
-            <DialogHeader>
-              <DialogTitle>
-                {editingPos ? t('orgs.editPos') : t('orgs.createPos')}
-              </DialogTitle>
-            </DialogHeader>
-            <div className='grid gap-3 py-2'>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.posCode')}</Label>
-                <Input
-                  disabled={!!editingPos}
-                  value={posForm.code}
-                  onChange={(e) =>
-                    setPosForm({ ...posForm, code: e.target.value })
-                  }
-                />
-              </div>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.posName')}</Label>
-                <Input
-                  value={posForm.name}
-                  onChange={(e) =>
-                    setPosForm({ ...posForm, name: e.target.value })
-                  }
-                />
-              </div>
-              <div className='grid gap-1'>
-                <Label className='text-xs'>{t('orgs.posDesc')}</Label>
-                <Input
-                  value={posForm.description}
-                  onChange={(e) =>
-                    setPosForm({ ...posForm, description: e.target.value })
-                  }
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant='outline' onClick={() => setPosDialogOpen(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                disabled={savePosMut.isPending}
-                onClick={() => savePosMut.mutate()}
-              >
-                {t('common.save')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <PositionDialog
+          open={posDialogOpen}
+          onOpenChange={setPosDialogOpen}
+          editingPos={editingPos}
+          form={posForm}
+          onChange={setPosForm}
+          isPending={savePosMut.isPending}
+          onSubmit={() => savePosMut.mutate()}
+        />
 
         <ConfirmDialog
           open={!!deleteOrgTarget}

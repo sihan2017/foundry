@@ -47,7 +47,9 @@ export function UserSourceChart({ data }: UserSourceChartProps) {
           </PieChart>
         </ResponsiveContainer>
         <div className='pointer-events-none absolute inset-0 flex flex-col items-center justify-center'>
-          <span className='text-lg font-bold'>{total.toLocaleString()}</span>
+          <span className='text-lg font-bold tabular-nums'>
+            {total.toLocaleString()}
+          </span>
           <span className='text-[10px] text-muted-foreground'>total</span>
         </div>
       </div>
@@ -63,10 +65,10 @@ export function UserSourceChart({ data }: UserSourceChartProps) {
             <span className='flex-1 truncate font-mono uppercase'>
               {item.key}
             </span>
-            <span className='font-mono text-muted-foreground'>
+            <span className='font-mono text-muted-foreground tabular-nums'>
               {item.count.toLocaleString()}
             </span>
-            <span className='w-10 text-right font-mono text-muted-foreground'>
+            <span className='w-10 text-right font-mono text-muted-foreground tabular-nums'>
               {total ? `${Math.round((item.count / total) * 100)}%` : '-'}
             </span>
           </li>

@@ -36,10 +36,10 @@ make seed          # 创建 admin / demo 账号、OIDC 客户端、演示 OrgSyn
 # 3. 构建单二进制（含内嵌前端）并运行
 make build-standalone
 ./scripts/start.sh
-# 访问 http://localhost:8080  （admin / Admin@123456）
+# 访问 http://localhost:8888  （admin / Admin@123456）
 ```
 
-开发模式：`make dev-server`（:8080）+ `make dev-web`（:5173，已配代理）。
+开发模式：`make dev-server`（:8888）+ `make dev-web`（:5173，已配代理）。
 
 ## 生产落地检查清单
 

@@ -182,12 +182,12 @@ func (s *IAMService) seedDefaultClients(ctx context.Context) error {
 			IsConfidential: false,
 			RedirectURIs: []string{
 				"http://localhost:5173/auth/callback",
-				"http://localhost:8080/auth/callback",
+				"http://localhost:8888/auth/callback",
 				"http://localhost:9080/auth/callback",
 			},
 			PostLogoutURIs: []string{
 				"http://localhost:5173/sign-in",
-				"http://localhost:8080/sign-in",
+				"http://localhost:8888/sign-in",
 				"http://localhost:9080/sign-in",
 			},
 			GrantTypes: []string{"authorization_code", "refresh_token"},
@@ -202,7 +202,7 @@ func (s *IAMService) seedDefaultClients(ctx context.Context) error {
 			IsConfidential: false,
 			RedirectURIs: []string{
 				"http://localhost:5174/auth/callback",
-				"http://localhost:8080/portal/callback",
+				"http://localhost:8888/portal/callback",
 				"http://localhost:9080/portal/callback",
 			},
 			PostLogoutURIs: []string{"http://localhost:5174"},

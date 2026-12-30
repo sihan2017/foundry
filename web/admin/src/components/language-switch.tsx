@@ -18,14 +18,12 @@ export function LanguageSwitch() {
         <Button
           variant='ghost'
           size='sm'
-          className='gap-1.5 rounded-full px-2.5 enterprise:h-9 enterprise:rounded-md enterprise:text-muted-foreground'
+          className='h-8 gap-1.5 rounded-md px-2 text-muted-foreground hover:text-foreground'
           aria-label={t('lang.toggle')}
           title={t('lang.toggle')}
         >
           <Languages className='size-4' aria-hidden='true' />
-          <span className='text-xs font-medium enterprise:@max-2xl/content:hidden'>
-            {t('lang.short')}
-          </span>
+          <span className='text-xs font-medium'>{t('lang.short')}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>

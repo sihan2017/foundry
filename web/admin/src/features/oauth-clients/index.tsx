@@ -5,7 +5,6 @@ import {
   Copy,
   Fingerprint,
   KeyRound,
-  Pencil,
   Plus,
   ShieldCheck,
   Trash2,
@@ -16,9 +15,18 @@ import { apiDelete, apiGet, apiPost, apiPut } from '@/lib/api-client'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Can } from '@/components/can'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { QueryState } from '@/components/query-state'
+import { RowActions } from '@/components/workspace/row-actions'
 import { OAuthClientDialog } from './oauth-client-dialog'
 import { type OAuthClientForm, splitLines, splitList } from './validate'
 
@@ -70,6 +78,7 @@ export function OAuthClientsCard() {
   const {
     data: clients = [],
     isLoading,
+    isFetching,
     error,
     refetch,
   } = useQuery({
@@ -170,22 +179,38 @@ export function OAuthClientsCard() {
         </p>
         <QueryState
           isLoading={isLoading}
+          isFetching={isFetching}
           error={error}
           isEmpty={clients.length === 0}
           emptyText={t('oauthClients.empty')}
-          onRetry={() => refetch()}
+          emptyAction={
+            can('ui:sso:oauth_manage') && can('api:iam.client.create') ? (
+              <Button
+                type='button'
+                size='sm'
+                onClick={() => {
+                  setEditingId(null)
+                  setForm(EMPTY_FORM)
+                  setDialogOpen(true)
+                }}
+              >
+                <Plus className='size-3.5' /> {t('oauthClients.create')}
+              </Button>
+            ) : undefined
+          }
+          onRetry={() => void refetch()}
         >
           <div className='space-y-2'>
             {clients.map((c) => (
               <div
                 key={c.id}
-                className='flex flex-wrap items-start justify-between gap-2 rounded border p-3 text-xs'
+                className='flex flex-wrap items-start justify-between gap-2 rounded border border-border p-3 text-xs'
               >
-                <div className='min-w-0 space-y-1'>
+                <div className='min-w-0 flex-1 space-y-1'>
                   <div className='flex flex-wrap items-center gap-2'>
                     <span className='font-mono font-semibold'>{c.id}</span>
                     {c.is_confidential ? (
-                      <Badge variant='default'>
+                      <Badge variant='secondary'>
                         {t('oauthClients.confidential')}
                       </Badge>
                     ) : (
@@ -227,14 +252,14 @@ export function OAuthClientsCard() {
                   </div>
                 </div>
                 <Can perm='ui:sso:oauth_manage'>
-                  <div className='flex shrink-0 gap-1'>
-                    {can('api:iam.client.update') && (
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        aria-label={t('common.edit')}
-                        title={t('common.edit')}
-                        onClick={() => {
+                  <RowActions
+                    items={[
+                      {
+                        key: 'edit',
+                        label: t('common.edit'),
+                        emphasis: true,
+                        hidden: !can('api:iam.client.update'),
+                        onSelect: () => {
                           setEditingId(c.id)
                           setForm({
                             id: c.id,
@@ -248,35 +273,30 @@ export function OAuthClientsCard() {
                             scopes: (c.scopes || []).join(', '),
                           })
                           setDialogOpen(true)
-                        }}
-                      >
-                        <Pencil className='h-3.5 w-3.5' />
-                      </Button>
-                    )}
-                    {c.is_confidential && can('api:iam.client.rotate') && (
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        aria-label={t('oauthClients.rotateSecret')}
-                        title={t('oauthClients.rotateSecret')}
-                        onClick={() => setRotateTarget(c)}
-                      >
-                        <KeyRound className='h-3.5 w-3.5' />
-                      </Button>
-                    )}
-                    {!PROTECTED_CLIENT_IDS.has(c.id) &&
-                      can('api:iam.client.delete') && (
-                        <Button
-                          size='sm'
-                          variant='ghost'
-                          aria-label={t('common.delete')}
-                          title={t('common.delete')}
-                          onClick={() => setDeleteTarget(c)}
-                        >
-                          <Trash2 className='h-3.5 w-3.5 text-destructive' />
-                        </Button>
-                      )}
-                  </div>
+                        },
+                      },
+                      {
+                        key: 'rotate',
+                        label: t('oauthClients.rotateSecret'),
+                        icon: <KeyRound className='size-3.5' />,
+                        hidden: !(
+                          c.is_confidential && can('api:iam.client.rotate')
+                        ),
+                        onSelect: () => setRotateTarget(c),
+                      },
+                      {
+                        key: 'delete',
+                        label: t('common.delete'),
+                        icon: <Trash2 className='size-3.5' />,
+                        destructive: true,
+                        hidden: !(
+                          !PROTECTED_CLIENT_IDS.has(c.id) &&
+                          can('api:iam.client.delete')
+                        ),
+                        onSelect: () => setDeleteTarget(c),
+                      },
+                    ]}
+                  />
                 </Can>
               </div>
             ))}
@@ -319,39 +339,53 @@ export function OAuthClientsCard() {
         handleConfirm={() => rotateTarget && rotateMut.mutate(rotateTarget.id)}
       />
 
-      <ConfirmDialog
+      <Dialog
         open={!!revealedSecret}
         onOpenChange={(open) => !open && setRevealedSecret(null)}
-        title={t('oauthClients.secretTitle')}
-        desc={
-          <div className='space-y-2'>
-            <p>{t('oauthClients.secretDesc')}</p>
-            <div className='flex items-center gap-2 rounded border bg-muted/40 p-2'>
-              <code className='min-w-0 flex-1 truncate font-mono text-xs'>
+      >
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle>{t('oauthClients.secretTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('oauthClients.secretDesc')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className='space-y-2.5'>
+            <div className='flex items-start gap-2 rounded-md border border-border bg-muted/40 p-2.5'>
+              <code className='min-w-0 flex-1 font-mono text-xs break-all select-all'>
                 {revealedSecret?.secret}
               </code>
               <Button
-                size='sm'
+                type='button'
+                size='icon'
                 variant='ghost'
-                className='h-7 px-2'
-                aria-label={t('common.copied')}
-                onClick={() => {
+                className='size-7 shrink-0'
+                aria-label={t('common.copy')}
+                title={t('common.copy')}
+                onClick={async () => {
                   if (!revealedSecret) return
-                  navigator.clipboard.writeText(revealedSecret.secret)
-                  toast.success(t('common.copied'))
+                  try {
+                    await navigator.clipboard.writeText(revealedSecret.secret)
+                    toast.success(t('common.copied'))
+                  } catch {
+                    toast.error(t('common.copyFailed'))
+                  }
                 }}
               >
-                <Copy className='h-3.5 w-3.5' />
+                <Copy className='h-3.5 w-3.5' aria-hidden='true' />
               </Button>
             </div>
             <p className='font-mono text-xs text-muted-foreground'>
               {t('oauthClients.secretOwner')}: {revealedSecret?.clientId}
             </p>
           </div>
-        }
-        confirmText={t('common.confirm')}
-        handleConfirm={() => setRevealedSecret(null)}
-      />
+          <DialogFooter>
+            <Button type='button' onClick={() => setRevealedSecret(null)}>
+              {t('common.close')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

@@ -102,6 +102,20 @@ func (s *PersonnelService) lockedUser(tx context.Context, tenant, id string, pla
 	return u, nil
 }
 
+// GovernedPersonnelFields returns the canonical field-level governance keys for
+// personnel mutations. Both HTTP handlers and AI tools MUST use this helper so
+// field permission checks never drift.
+func GovernedPersonnelFields(hasEmail, hasPhone bool) []string {
+	var fields []string
+	if hasPhone {
+		fields = append(fields, "org.user.phone")
+	}
+	if hasEmail {
+		fields = append(fields, "org.user.email")
+	}
+	return fields
+}
+
 func validateFields(plan authz.AccessPlan, row authz.Record, keys ...string) error {
 	for _, key := range keys {
 		if !plan.Field(row, key).Writable {

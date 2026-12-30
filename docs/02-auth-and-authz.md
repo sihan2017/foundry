@@ -49,8 +49,8 @@
 
 ```go
 verifier := authsdk.NewVerifier(authsdk.VerifierConfig{
-    Issuer:  "http://localhost:8080",
-    JWKSURL: "http://localhost:8080/.well-known/jwks.json",
+    Issuer:  "http://localhost:8888",
+    JWKSURL: "http://localhost:8888/.well-known/jwks.json",
 })
 r.Use(authsdk.GinMiddleware(verifier, nil, nil))
 ```

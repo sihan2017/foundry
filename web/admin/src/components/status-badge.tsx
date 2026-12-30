@@ -1,37 +1,50 @@
 import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
-import { Badge } from '@/components/ui/badge'
+import { Badge, type badgeVariants } from '@/components/ui/badge'
+import { type VariantProps } from 'class-variance-authority'
 
-const statusStyles: Record<string, string> = {
-  active: 'border-transparent bg-success text-success-foreground',
-  enabled: 'border-transparent bg-success text-success-foreground',
-  completed: 'border-transparent bg-success text-success-foreground',
-  success: 'border-transparent bg-success text-success-foreground',
-  pending: 'border-transparent bg-warning text-warning-foreground',
-  pending_approval: 'border-transparent bg-warning text-warning-foreground',
-  running: 'border-transparent bg-info text-info-foreground',
-  available: 'border-transparent bg-info text-info-foreground',
-  disabled: 'border-transparent bg-destructive text-white',
-  failed: 'border-transparent bg-destructive text-white',
-  revoked: 'border-transparent bg-destructive text-white',
-  discarded: 'border-transparent bg-destructive text-white',
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>
+
+const statusVariantMap: Record<string, BadgeVariant> = {
+  active: 'success',
+  enabled: 'success',
+  completed: 'success',
+  success: 'success',
+  pending: 'warning',
+  pending_approval: 'warning',
+  warning: 'warning',
+  expired: 'warning',
+  retryable: 'warning',
+  scheduled: 'info',
+  running: 'info',
+  available: 'info',
+  disabled: 'destructive',
+  failed: 'destructive',
+  revoked: 'destructive',
+  discarded: 'destructive',
+  cancelled: 'secondary',
 }
 
 export function StatusBadge({
   status,
+  label,
   className,
 }: {
   status: string
+  label?: string
   className?: string
 }) {
   const { t } = useI18n()
   const normalized = status.toLowerCase()
+  const variant = statusVariantMap[normalized] ?? 'secondary'
+
   return (
-    <Badge
-      variant='outline'
-      className={cn(statusStyles[normalized], className)}
-    >
-      {t(`common.statusValues.${normalized}`)}
+    <Badge variant={variant} className={cn('gap-1.5', className)}>
+      <span
+        aria-hidden='true'
+        className='size-1.5 shrink-0 rounded-full bg-current'
+      />
+      {label ?? t(`common.statusValues.${normalized}`)}
     </Badge>
   )
 }

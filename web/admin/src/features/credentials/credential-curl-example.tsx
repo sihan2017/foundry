@@ -51,7 +51,7 @@ export function CredentialCurlExample({
         </Button>
       </CardHeader>
       <CardContent className='space-y-2'>
-        <pre className='overflow-x-auto rounded-md border bg-muted/40 p-3 text-xs leading-6'>
+        <pre className='overflow-x-auto rounded-md border bg-muted/40 p-3 font-mono text-xs leading-6'>
           <code>{example}</code>
         </pre>
         <p className='text-xs text-muted-foreground'>

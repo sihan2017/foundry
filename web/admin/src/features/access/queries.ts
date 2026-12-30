@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiGet } from '@/lib/api-client'
 import {
@@ -55,15 +55,20 @@ interface BindingFilters {
   source?: string
 }
 
-export function bindingsQuery(filters: BindingFilters = {}, page = 1) {
+export function bindingsQuery(
+  filters: BindingFilters = {},
+  page = 1,
+  pageSize = bindingsPageSize
+) {
   return queryOptions({
-    queryKey: ['role-bindings', filters, page],
+    queryKey: ['role-bindings', filters, page, pageSize],
     queryFn: () =>
       apiGet<{ items: Binding[]; total: number }>('/api/v1/role-bindings', {
         ...filters,
         page,
-        page_size: bindingsPageSize,
+        page_size: pageSize,
       }),
+    placeholderData: keepPreviousData,
   })
 }
 

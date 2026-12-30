@@ -21,7 +21,6 @@ import {
   CommandSeparator,
 } from '@/components/ui/command'
 import { openNavItem, useAuthorizedNavGroups } from './layout/use-authorized-nav-groups'
-import { ScrollArea } from './ui/scroll-area'
 
 export function CommandMenu() {
   const navigate = useNavigate()
@@ -39,11 +38,16 @@ export function CommandMenu() {
   )
 
   return (
-    <CommandDialog modal open={open} onOpenChange={setOpen}>
+    <CommandDialog
+      modal
+      open={open}
+      onOpenChange={setOpen}
+      title={t('common.search')}
+      description={t('common.searchPlaceholder')}
+    >
       <CommandInput placeholder={t('common.searchPlaceholder')} />
-      <CommandList>
-        <ScrollArea type='hover' className='h-72 pe-1'>
-          <CommandEmpty>{t('common.noResults')}</CommandEmpty>
+      <CommandList className='max-h-80 pe-1'>
+        <CommandEmpty>{t('common.noResults')}</CommandEmpty>
           {navGroups.map((group) => {
             const gTitle = group.titleKey ? t(group.titleKey) : group.title
             return (
@@ -126,7 +130,6 @@ export function CommandMenu() {
               <Languages /> <span>{t('lang.enUS')}</span>
             </CommandItem>
           </CommandGroup>
-        </ScrollArea>
       </CommandList>
     </CommandDialog>
   )

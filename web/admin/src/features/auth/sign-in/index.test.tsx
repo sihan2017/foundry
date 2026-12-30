@@ -21,21 +21,24 @@ vi.mock('./components/user-auth-form', () => ({
 }))
 
 describe('SignIn layout', () => {
-  it('keeps the default shadcn-admin content width and sign-in description', async () => {
+  it('renders the enterprise split-screen brand panel and sign-in form', async () => {
     const screen = await render(<SignIn />)
 
-    const appName = screen.getByRole('heading', {
-      name: 'Go React Admin',
-    })
-    const contentColumn = appName.element().parentElement?.parentElement
-    expect(contentColumn?.className).toContain('sm:w-[480px]')
-
+    await expect
+      .element(screen.getByText('登录平台'))
+      .toBeInTheDocument()
     await expect
       .element(screen.getByText('输入用户名和密码登录您的账号'))
       .toBeInTheDocument()
-    const cardTitle = screen.getByText('登录平台')
-    const card = cardTitle.element().parentElement?.parentElement
-    expect(card?.className).toContain('w-full')
-    expect(card?.className).not.toContain('max-w-md')
+    await expect
+      .element(
+        screen.getByRole('heading', {
+          name: '一套基座，承载组织内的所有业务应用',
+        })
+      )
+      .toBeInTheDocument()
+    await expect
+      .element(screen.getByRole('form', { name: 'mock sign-in form' }))
+      .toBeInTheDocument()
   })
 })

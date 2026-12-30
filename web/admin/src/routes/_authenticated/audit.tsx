@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useI18n } from '@/i18n'
-import { Copy, Search, X } from 'lucide-react'
+import { Copy, RotateCcw, Search, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { apiGet } from '@/lib/api-client'
 import {
@@ -13,7 +13,6 @@ import {
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -22,16 +21,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
 import { DatePicker } from '@/components/date-picker'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { QueryState } from '@/components/query-state'
 import { TopBarActions } from '@/components/top-bar-actions'
+import {
+  DataTableShell,
+  DetailDrawer,
+  PageHeader,
+} from '@/components/workspace'
 
 export const Route = createFileRoute('/_authenticated/audit')({
   component: AuditPage,
@@ -67,8 +66,17 @@ function AuditPage() {
   const startTime = startDate ? dayStartIso(startDate) : ''
   const endTime = endDate ? dayEndExclusiveIso(endDate) : ''
   const hasRange = Boolean(startDate || endDate)
+  const hasFilters = Boolean(keyword.trim() || method || statusGroup || hasRange)
+  const resetFilters = () => {
+    setKeyword('')
+    setMethod('')
+    setStatusGroup('')
+    setStartDate(undefined)
+    setEndDate(undefined)
+    setPage(1)
+  }
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: [
       'audit-logs',
       page,
@@ -92,7 +100,6 @@ function AuditPage() {
   })
 
   const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / 20))
 
   return (
     <>
@@ -100,257 +107,297 @@ function AuditPage() {
         <TopBarActions />
       </Header>
 
-      <Main className='space-y-3'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
-            {t('audit.title')}
-          </h1>
-          <p className='text-sm text-muted-foreground'>{t('audit.subtitle')}</p>
-        </div>
+      <Main fixed className='gap-3 py-3 sm:py-3.5'>
+        <PageHeader title={t('audit.title')} description={t('audit.subtitle')} />
 
-        <Card>
-          <CardHeader className='flex flex-row flex-wrap items-center gap-2 space-y-0'>
-            <div className='relative min-w-[220px] flex-1'>
-              <Search className='absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground' />
-              <Input
-                placeholder={t('common.search')}
-                className='pl-8'
-                value={keyword}
-                onChange={(e) => {
-                  setKeyword(e.target.value)
-                  setPage(1)
-                }}
-              />
-            </div>
-            <Select
-              value={method || '__all__'}
-              onValueChange={(v) => {
-                setMethod(v === '__all__' ? '' : v)
-                setPage(1)
-              }}
-            >
-              <SelectTrigger className='w-32'>
-                <SelectValue placeholder={t('audit.methodFilter')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='__all__'>
-                  {t('audit.methodFilter')}: {t('common.all')}
-                </SelectItem>
-                <SelectItem value='POST'>POST</SelectItem>
-                <SelectItem value='PUT'>PUT</SelectItem>
-                <SelectItem value='DELETE'>DELETE</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={statusGroup || '__all__'}
-              onValueChange={(v) => {
-                setStatusGroup(v === '__all__' ? '' : v)
-                setPage(1)
-              }}
-            >
-              <SelectTrigger className='w-32'>
-                <SelectValue placeholder={t('audit.statusFilter')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='__all__'>
-                  {t('audit.statusFilter')}: {t('common.all')}
-                </SelectItem>
-                <SelectItem value='2xx'>2xx</SelectItem>
-                <SelectItem value='4xx'>4xx</SelectItem>
-                <SelectItem value='5xx'>5xx</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className='flex items-center gap-1.5'>
-              <DatePicker
-                selected={startDate}
-                onSelect={(date) => {
-                  setStartDate(date)
-                  if (date && endDate && date > endDate) setEndDate(date)
-                  setPage(1)
-                }}
-                placeholder={t('audit.startDate')}
-                className='w-[140px]'
-              />
-              <span className='text-xs text-muted-foreground'>~</span>
-              <DatePicker
-                selected={endDate}
-                onSelect={(date) => {
-                  setEndDate(date)
-                  if (date && startDate && date < startDate) setStartDate(date)
-                  setPage(1)
-                }}
-                placeholder={t('audit.endDate')}
-                className='w-[140px]'
-              />
-            </div>
-            {hasRange && (
-              <Button
-                variant='ghost'
-                size='sm'
-                aria-label={t('audit.clearRange')}
-                title={t('audit.clearRange')}
-                onClick={() => {
-                  setStartDate(undefined)
-                  setEndDate(undefined)
+        <DataTableShell
+          isLoading={isLoading}
+          isFetching={isFetching}
+          skeletonColumns={6}
+          toolbar={
+            <div className='flex w-full flex-wrap items-center gap-2'>
+              <div className='relative min-w-[200px] flex-1'>
+                <Search className='absolute top-2 left-2.5 size-3.5 text-muted-foreground' />
+                <Input
+                  controlSize='sm'
+                  placeholder={t('common.search')}
+                  className='pl-8'
+                  value={keyword}
+                  onChange={(e) => {
+                    setKeyword(e.target.value)
+                    setPage(1)
+                  }}
+                />
+              </div>
+              <Select
+                value={method || '__all__'}
+                onValueChange={(v) => {
+                  setMethod(v === '__all__' ? '' : v)
                   setPage(1)
                 }}
               >
-                <X className='h-4 w-4' />
-              </Button>
-            )}
-          </CardHeader>
-          <CardContent className='space-y-3'>
-            <div className='overflow-x-auto'>
-              <table className='w-full text-xs'>
-                <thead>
-                  <tr className='border-b text-left text-muted-foreground'>
-                    <th className='py-2 pr-3'>Time</th>
-                    <th className='py-2 pr-3'>Action</th>
-                    <th className='py-2 pr-3'>Principal</th>
-                    <th className='py-2 pr-3'>Actor</th>
-                    <th className='py-2 pr-3'>IP</th>
-                    <th className='py-2'>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {isLoading ? (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className='py-10 text-center text-muted-foreground'
-                      >
-                        {t('common.loading')}
-                      </td>
-                    </tr>
-                  ) : error ? (
-                    <tr>
-                      <td colSpan={6} className='py-10 text-center'>
-                        <p className='text-destructive'>
-                          {error instanceof Error
-                            ? error.message
-                            : t('common.loadFailed')}
-                        </p>
-                        <Button
-                          size='sm'
-                          variant='outline'
-                          className='mt-2'
-                          onClick={() => refetch()}
-                        >
-                          {t('common.retry')}
-                        </Button>
-                      </td>
-                    </tr>
-                  ) : (data?.items || []).length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={6}
-                        className='py-10 text-center text-muted-foreground'
-                      >
-                        {t('audit.empty')}
-                      </td>
-                    </tr>
-                  ) : (
-                    (data?.items || []).map((it) => (
-                      <tr
-                        key={it.id}
-                        className='cursor-pointer border-b last:border-0 hover:bg-muted/40'
-                        onClick={() => setDetailItem(it)}
-                      >
-                        <td className='py-2 pr-3 font-mono text-muted-foreground'>
-                          {formatDateTime(it.created_at)}
-                        </td>
-                        <td className='py-2 pr-3 font-mono font-medium'>
-                          {it.action || it.path}
-                        </td>
-                        <td className='py-2 pr-3 font-mono'>
-                          {it.principal_kind}:{it.principal_id || '-'}
-                        </td>
-                        <td className='py-2 pr-3 font-mono'>
-                          {it.actor_id || '-'}
-                        </td>
-                        <td className='py-2 pr-3 font-mono'>{it.ip || '-'}</td>
-                        <td className='py-2'>
-                          <Badge
-                            variant={
-                              it.status_code < 400 ? 'secondary' : 'destructive'
-                            }
-                          >
-                            {it.status_code}
-                          </Badge>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className='flex items-center justify-between text-xs'>
-              <span className='text-muted-foreground'>
-                {t('common.pageInfo', { page, totalPages, total })}
-              </span>
-              <div className='flex gap-2'>
-                <Button
+                <SelectTrigger
                   size='sm'
-                  variant='outline'
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
+                  className='w-32'
+                  aria-label={t('audit.methodFilter')}
                 >
-                  {t('common.prevPage')}
-                </Button>
-                <Button
+                  <SelectValue placeholder={t('audit.methodFilter')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='__all__'>
+                    {t('audit.methodFilter')}: {t('common.all')}
+                  </SelectItem>
+                  <SelectItem value='POST'>POST</SelectItem>
+                  <SelectItem value='PUT'>PUT</SelectItem>
+                  <SelectItem value='DELETE'>DELETE</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
+                value={statusGroup || '__all__'}
+                onValueChange={(v) => {
+                  setStatusGroup(v === '__all__' ? '' : v)
+                  setPage(1)
+                }}
+              >
+                <SelectTrigger
                   size='sm'
-                  variant='outline'
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(page + 1)}
+                  className='w-32'
+                  aria-label={t('audit.statusFilter')}
                 >
-                  {t('common.nextPage')}
-                </Button>
+                  <SelectValue placeholder={t('audit.statusFilter')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='__all__'>
+                    {t('audit.statusFilter')}: {t('common.all')}
+                  </SelectItem>
+                  <SelectItem value='2xx'>2xx</SelectItem>
+                  <SelectItem value='4xx'>4xx</SelectItem>
+                  <SelectItem value='5xx'>5xx</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className='flex items-center gap-1.5'>
+                <DatePicker
+                  selected={startDate}
+                  onSelect={(date) => {
+                    setStartDate(date)
+                    if (date && endDate && date > endDate) setEndDate(date)
+                    setPage(1)
+                  }}
+                  placeholder={t('audit.startDate')}
+                  className='h-8 w-[140px] text-xs'
+                />
+                <span className='text-xs text-muted-foreground'>~</span>
+                <DatePicker
+                  selected={endDate}
+                  onSelect={(date) => {
+                    setEndDate(date)
+                    if (date && startDate && date < startDate)
+                      setStartDate(date)
+                    setPage(1)
+                  }}
+                  placeholder={t('audit.endDate')}
+                  className='h-8 w-[140px] text-xs'
+                />
               </div>
+              {hasRange && (
+                <Button
+                  variant='ghost'
+                  size='sm'
+                  className='h-8 px-2'
+                  aria-label={t('audit.clearRange')}
+                  title={t('audit.clearRange')}
+                  onClick={() => {
+                    setStartDate(undefined)
+                    setEndDate(undefined)
+                    setPage(1)
+                  }}
+                >
+                  <X className='size-3.5' />
+                </Button>
+              )}
+              {hasFilters && (
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='sm'
+                  className='h-8 text-xs'
+                  onClick={resetFilters}
+                >
+                  <RotateCcw className='size-3.5' />
+                  {t('common.reset')}
+                </Button>
+              )}
             </div>
-          </CardContent>
-        </Card>
-
-        <Sheet
-          open={!!detailItem}
-          onOpenChange={(o) => !o && setDetailItem(null)}
+          }
+          pagination={{
+            page,
+            pageSize: 20,
+            total,
+            onPageChange: setPage,
+          }}
         >
-          <SheetContent className='sm:max-w-md'>
-            <SheetHeader>
-              <SheetTitle>{t('audit.detailTitle')}</SheetTitle>
-            </SheetHeader>
-            {detailItem && (
-              <div className='mt-4 space-y-3'>
-                <div className='flex items-center justify-between rounded-md border px-3 py-2 text-xs'>
-                  <span className='font-mono text-muted-foreground'>
-                    {t('common.requestId')}: {detailItem.request_id}
-                  </span>
-                  <Button
-                    size='sm'
-                    variant='ghost'
-                    className='h-6 px-1.5'
-                    aria-label={t('common.copy')}
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(
-                          detailItem.request_id
-                        )
-                        toast.success(t('common.copied'))
-                      } catch {
-                        toast.error(t('common.copyFailed'))
+          <table className='w-full border-separate border-spacing-0 text-xs'>
+            <thead>
+              <tr className='text-left text-muted-foreground'>
+                <th className='px-3.5 py-2.5 font-semibold'>
+                  {t('audit.colTime')}
+                </th>
+                <th className='px-3.5 py-2.5 font-semibold'>
+                  {t('audit.colAction')}
+                </th>
+                <th className='px-3.5 py-2.5 font-semibold'>
+                  {t('audit.colPrincipal')}
+                </th>
+                <th className='px-3.5 py-2.5 font-semibold'>
+                  {t('audit.colActor')}
+                </th>
+                <th className='px-3.5 py-2.5 font-semibold'>
+                  {t('audit.colIp')}
+                </th>
+                <th className='px-3.5 py-2.5 font-semibold'>
+                  {t('audit.colStatus')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {error ? (
+                <tr>
+                  <td colSpan={6} className='px-4 py-6'>
+                    <QueryState
+                      error={error}
+                      isFetching={isFetching}
+                      onRetry={() => void refetch()}
+                    />
+                  </td>
+                </tr>
+              ) : (data?.items || []).length === 0 ? (
+                <tr>
+                  <td colSpan={6} className='px-4 py-8'>
+                    <QueryState
+                      isEmpty
+                      emptyText={t('audit.empty')}
+                      emptyAction={
+                        hasFilters ? (
+                          <Button
+                            type='button'
+                            size='sm'
+                            variant='outline'
+                            onClick={resetFilters}
+                          >
+                            <RotateCcw className='size-3.5' />
+                            {t('common.reset')}
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </td>
+                </tr>
+              ) : (
+                (data?.items || []).map((it) => (
+                  <tr
+                    key={it.id}
+                    tabIndex={0}
+                    role='button'
+                    className='cursor-pointer transition-colors hover:bg-muted/45 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset'
+                    onClick={() => setDetailItem(it)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setDetailItem(it)
                       }
                     }}
                   >
-                    <Copy className='h-3 w-3' />
-                  </Button>
-                </div>
-                <pre className='overflow-auto rounded-md border bg-muted p-3 font-mono text-xs'>
-                  {JSON.stringify(detailItem, null, 2)}
-                </pre>
-              </div>
-            )}
-          </SheetContent>
-        </Sheet>
+                    <td className='border-b border-border px-3.5 py-2.5 font-mono text-muted-foreground tabular-nums'>
+                      {formatDateTime(it.created_at)}
+                    </td>
+                    <td className='border-b border-border px-3.5 py-2.5 font-mono font-medium text-foreground'>
+                      {it.action || it.path}
+                    </td>
+                    <td className='border-b border-border px-3.5 py-2.5 font-mono'>
+                      {it.principal_kind}:{it.principal_id || '-'}
+                    </td>
+                    <td className='border-b border-border px-3.5 py-2.5 font-mono'>
+                      {it.actor_id || '-'}
+                    </td>
+                    <td className='border-b border-border px-3.5 py-2.5 font-mono tabular-nums'>
+                      {it.ip || '-'}
+                    </td>
+                    <td className='border-b border-border px-3.5 py-2.5'>
+                      <Badge
+                        variant={
+                          it.status_code < 400 ? 'success' : 'destructive'
+                        }
+                        className='tabular-nums'
+                      >
+                        {it.status_code}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </DataTableShell>
       </Main>
+
+      <DetailDrawer
+        open={!!detailItem}
+        onOpenChange={(o) => !o && setDetailItem(null)}
+        title={t('audit.detailTitle')}
+        description={detailItem ? `${detailItem.method} ${detailItem.path}` : ''}
+      >
+        {detailItem && (
+          <div className='space-y-3'>
+            <div className='flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2 text-xs'>
+              <span className='truncate font-mono text-muted-foreground'>
+                {t('common.requestId')}: {detailItem.request_id}
+              </span>
+              <Button
+                size='sm'
+                variant='ghost'
+                className='h-6 px-1.5'
+                aria-label={t('common.copy')}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(detailItem.request_id)
+                    toast.success(t('common.copied'))
+                  } catch {
+                    toast.error(t('common.copyFailed'))
+                  }
+                }}
+              >
+                <Copy className='size-3' />
+              </Button>
+            </div>
+            <div className='space-y-1.5'>
+              <div className='flex justify-end'>
+                <Button
+                  type='button'
+                  size='sm'
+                  variant='ghost'
+                  className='h-6 px-2 text-xs'
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(
+                        JSON.stringify(detailItem, null, 2)
+                      )
+                      toast.success(t('common.copied'))
+                    } catch {
+                      toast.error(t('common.copyFailed'))
+                    }
+                  }}
+                >
+                  <Copy className='size-3' />
+                  {t('common.copy')}
+                </Button>
+              </div>
+              <pre className='overflow-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs'>
+                {JSON.stringify(detailItem, null, 2)}
+              </pre>
+            </div>
+          </div>
+        )}
+      </DetailDrawer>
     </>
   )
 }

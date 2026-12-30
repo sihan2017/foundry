@@ -1,0 +1,920 @@
+{
+  "total_tools": 35,
+  "packs": {
+    "authz": 5,
+    "iam": 5,
+    "meta": 5,
+    "org": 13,
+    "orgsync": 3,
+    "system": 4
+  },
+  "tools": [
+    {
+      "name": "grant_role_binding",
+      "title": "为员工授予角色",
+      "description": "将指定角色授予目标员工，可选限定组织范围。",
+      "category": "authz",
+      "risk_level": "confirm",
+      "required_perm": "authz:binding:grant",
+      "resource_type": "authz.binding",
+      "parameters": {
+        "expires_at": {
+          "type": "string",
+          "description": "授权过期时间，RFC3339 格式如 2027-01-01T00:00:00Z（可选，留空永久有效）",
+          "required": false
+        },
+        "include_children": {
+          "type": "boolean",
+          "description": "限定组织范围时是否包含下级组织，默认 true（可选）",
+          "required": false
+        },
+        "role_code": {
+          "type": "string",
+          "description": "角色编码，如 admin、user",
+          "required": true
+        },
+        "scope_org_id": {
+          "type": "string",
+          "description": "限定授权生效的组织 ID、编码或名称（可选，留空表示租户级）",
+          "required": false
+        },
+        "user_id": {
+          "type": "string",
+          "description": "目标员工 ID、账号、工号或姓名",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "list_roles",
+      "title": "查询系统角色列表",
+      "description": "列出当前租户下的所有权限角色、编码、说明及权限点数量。",
+      "category": "authz",
+      "risk_level": "read",
+      "required_perm": "authz:role:read",
+      "resource_type": "authz.role",
+      "parameters": {}
+    },
+    {
+      "name": "list_user_roles",
+      "title": "查询员工已授予的角色",
+      "description": "查询指定员工当前拥有的全部角色授权记录及其绑定 ID 与数据范围。",
+      "category": "authz",
+      "risk_level": "read",
+      "required_perm": "authz:binding:read",
+      "resource_type": "authz.binding",
+      "parameters": {
+        "user_id": {
+          "type": "string",
+          "description": "员工 ID、登录账号、工号或姓名",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "revoke_role_binding",
+      "title": "撤销员工角色授权",
+      "description": "根据角色绑定 ID 撤销对应的角色授权。",
+      "category": "authz",
+      "risk_level": "confirm",
+      "required_perm": "authz:binding:revoke",
+      "resource_type": "authz.binding",
+      "parameters": {
+        "binding_id": {
+          "type": "string",
+          "description": "角色绑定记录 ID",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "simulate_permission",
+      "title": "实时权限判定测算",
+      "description": "测算当前登录用户对指定动作码与资源类型是否具备访问权限及判定原因。",
+      "category": "authz",
+      "risk_level": "read",
+      "required_perm": "authz:simulate",
+      "resource_type": "authz.simulator",
+      "parameters": {
+        "action": {
+          "type": "string",
+          "description": "权限动作码，如 org:user:read、meta:model:write",
+          "required": true
+        },
+        "resource_type": {
+          "type": "string",
+          "description": "资源类型，如 org.user、meta.model（可选）",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "create_api_key",
+      "title": "签发 API 访问密钥",
+      "description": "为自动化集成或外部服务签发一个新的 API 访问密钥。",
+      "category": "iam",
+      "risk_level": "confirm",
+      "required_perm": "iam:apikey:write",
+      "resource_type": "iam.api_key",
+      "parameters": {
+        "allowed_ips": {
+          "type": "array",
+          "description": "允许访问的来源 IP/CIDR 白名单列表（可选）",
+          "required": false
+        },
+        "expires_at": {
+          "type": "string",
+          "description": "过期时间，RFC3339 格式（可选，留空永不过期）",
+          "required": false
+        },
+        "kind": {
+          "type": "string",
+          "description": "凭据类型：api_key 或 service（可选，默认 api_key）",
+          "required": false,
+          "enum": [
+            "api_key",
+            "service"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "description": "密钥名称/用途说明",
+          "required": true
+        },
+        "role_codes": {
+          "type": "array",
+          "description": "为该凭据绑定的角色编码列表（可选）",
+          "required": false
+        },
+        "scopes": {
+          "type": "array",
+          "description": "权限作用域列表（可选）",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "list_api_keys",
+      "title": "查询 API 访问密钥",
+      "description": "列出当前租户下已签发的 API Key / 服务账号凭据（不返回明文密钥）。",
+      "category": "iam",
+      "risk_level": "read",
+      "required_perm": "iam:apikey:read",
+      "resource_type": "iam.api_key",
+      "parameters": {}
+    },
+    {
+      "name": "list_oauth_clients",
+      "title": "查询 OAuth 接入应用",
+      "description": "列出当前租户下注册的 OAuth 应用客户端 ID、名称与授权模式。",
+      "category": "iam",
+      "risk_level": "read",
+      "required_perm": "iam:sso:read",
+      "resource_type": "iam.client",
+      "parameters": {}
+    },
+    {
+      "name": "list_sso_connectors",
+      "title": "查询企业登录连接器",
+      "description": "列出当前租户已配置的企业单点登录（SSO）连接器及其启用状态。",
+      "category": "iam",
+      "risk_level": "read",
+      "required_perm": "iam:sso:read",
+      "resource_type": "iam.sso",
+      "parameters": {}
+    },
+    {
+      "name": "revoke_api_key",
+      "title": "撤销 API 访问密钥",
+      "description": "立即吊销指定的 API 访问密钥，使其无法继续调用接口。",
+      "category": "iam",
+      "risk_level": "confirm",
+      "required_perm": "iam:apikey:write",
+      "resource_type": "iam.api_key",
+      "parameters": {
+        "id": {
+          "type": "string",
+          "description": "目标记录 ID",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "create_dyn_record",
+      "title": "新增业务台账记录",
+      "description": "在指定的已发布业务台账模型中新增一条业务记录。",
+      "category": "meta",
+      "risk_level": "confirm",
+      "parameters": {
+        "data": {
+          "type": "object",
+          "description": "符合模型字段定义的业务记录 JSON 对象",
+          "required": true
+        },
+        "model": {
+          "type": "string",
+          "description": "目标动态模型标识",
+          "required": true
+        },
+        "org_id": {
+          "type": "string",
+          "description": "归属组织 ID、编码或名称（可选）",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "delete_dyn_record",
+      "title": "删除业务台账记录",
+      "description": "删除指定业务台账中的一条记录。",
+      "category": "meta",
+      "risk_level": "confirm",
+      "parameters": {
+        "id": {
+          "type": "string",
+          "description": "待删除的记录 ID",
+          "required": true
+        },
+        "model": {
+          "type": "string",
+          "description": "目标动态模型标识",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "list_dyn_models",
+      "title": "查看已授权的业务台账模型",
+      "description": "列出当前用户有权访问的已发布动态业务模型及其字段定义。",
+      "category": "meta",
+      "risk_level": "read",
+      "parameters": {}
+    },
+    {
+      "name": "query_dyn_records",
+      "title": "查询业务台账记录",
+      "description": "按模型标识与关键字检索当前用户有权查看的业务台账记录。",
+      "category": "meta",
+      "risk_level": "read",
+      "parameters": {
+        "keyword": {
+          "type": "string",
+          "description": "搜索关键字（可选）",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 10，最大 20",
+          "required": false
+        },
+        "model": {
+          "type": "string",
+          "description": "动态模型标识",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "update_dyn_record",
+      "title": "修改业务台账记录",
+      "description": "更新指定业务台账中的已有记录字段。",
+      "category": "meta",
+      "risk_level": "confirm",
+      "parameters": {
+        "data": {
+          "type": "object",
+          "description": "需更新的字段 JSON 对象",
+          "required": true
+        },
+        "id": {
+          "type": "string",
+          "description": "记录 ID",
+          "required": true
+        },
+        "model": {
+          "type": "string",
+          "description": "目标动态模型标识",
+          "required": true
+        },
+        "org_id": {
+          "type": "string",
+          "description": "归属组织 ID、编码或名称（可选）",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "change_user_status",
+      "title": "启用或停用员工账号",
+      "description": "修改指定员工账号的启用（active）或停用（disabled）状态。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:user:change_status",
+      "resource_type": "org.user",
+      "parameters": {
+        "status": {
+          "type": "string",
+          "description": "目标状态：active 或 disabled",
+          "required": true,
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        },
+        "user_id": {
+          "type": "string",
+          "description": "员工 ID、登录账号、工号或姓名",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "create_organization",
+      "title": "新增组织架构节点",
+      "description": "在组织架构树中创建一个新的组织/部门节点。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:org:write",
+      "resource_type": "org.organization",
+      "parameters": {
+        "code": {
+          "type": "string",
+          "description": "组织唯一编码，如 HC-AI-01",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "description": "组织说明（可选）",
+          "required": false
+        },
+        "leader_id": {
+          "type": "string",
+          "description": "组织负责人 ID、账号、工号或姓名（可选）",
+          "required": false
+        },
+        "name": {
+          "type": "string",
+          "description": "组织名称",
+          "required": true
+        },
+        "org_type": {
+          "type": "string",
+          "description": "组织类型：group / division / company / center / department / section / team（可选）",
+          "required": false,
+          "enum": [
+            "group",
+            "division",
+            "company",
+            "center",
+            "department",
+            "section",
+            "team"
+          ]
+        },
+        "parent_id": {
+          "type": "string",
+          "description": "上级组织 ID、编码或名称（可选，留空为根节点）",
+          "required": false
+        },
+        "sort_order": {
+          "type": "integer",
+          "description": "同级排序号，数值越小越靠前（可选）",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "create_position",
+      "title": "新增标准岗位",
+      "description": "创建一个新的标准岗位定义。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:org:write",
+      "resource_type": "org.position",
+      "parameters": {
+        "code": {
+          "type": "string",
+          "description": "岗位编码",
+          "required": true
+        },
+        "description": {
+          "type": "string",
+          "description": "岗位说明（可选）",
+          "required": false
+        },
+        "name": {
+          "type": "string",
+          "description": "岗位名称",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "create_user",
+      "title": "新增员工账号",
+      "description": "在指定授权组织下创建一名新员工账号，必须提供登录账号、员工姓名与主属组织（支持组织 ID、编码或名称）。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:user:create",
+      "resource_type": "org.user",
+      "parameters": {
+        "avatar_url": {
+          "type": "string",
+          "description": "头像地址（可选）",
+          "required": false
+        },
+        "code": {
+          "type": "string",
+          "description": "工号（可选，留空由系统自动生成）",
+          "required": false
+        },
+        "display_name": {
+          "type": "string",
+          "description": "员工姓名",
+          "required": true
+        },
+        "email": {
+          "type": "string",
+          "description": "邮箱（可选）",
+          "required": false
+        },
+        "gender": {
+          "type": "string",
+          "description": "性别：male / female / unknown（可选）",
+          "required": false,
+          "enum": [
+            "male",
+            "female",
+            "unknown"
+          ]
+        },
+        "password": {
+          "type": "string",
+          "description": "初始密码（可选）",
+          "required": false
+        },
+        "phone": {
+          "type": "string",
+          "description": "手机号（可选）",
+          "required": false
+        },
+        "position_id": {
+          "type": "string",
+          "description": "标准岗位 ID、编码或名称（可选）",
+          "required": false
+        },
+        "primary_org_id": {
+          "type": "string",
+          "description": "主属组织 ID、编码或名称（必填）",
+          "required": true
+        },
+        "title": {
+          "type": "string",
+          "description": "职务（可选）",
+          "required": false
+        },
+        "username": {
+          "type": "string",
+          "description": "登录账号（唯一英文/数字标识）",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "delete_organization",
+      "title": "删除组织节点",
+      "description": "删除指定的空组织节点（若存在下级组织或成员将拒绝删除）。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:org:write",
+      "resource_type": "org.organization",
+      "parameters": {
+        "id": {
+          "type": "string",
+          "description": "待删除的组织 ID、编码或名称",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "get_org_overview",
+      "title": "查询集团组织与人员概览",
+      "description": "获取当前租户下的组织总数、层级深度、各层级组织数量、员工总数与启用数、岗位数、角色数与来源分布。",
+      "category": "org",
+      "risk_level": "read",
+      "required_perm": "platform:overview:read",
+      "resource_type": "platform.overview",
+      "parameters": {}
+    },
+    {
+      "name": "get_user_detail",
+      "title": "查看员工完整档案",
+      "description": "按员工 ID、账号、工号或姓名查询其详细信息、所属组织与已授予角色列表（严格遵循行级数据权限）。",
+      "category": "org",
+      "risk_level": "read",
+      "required_perm": "org:user:read",
+      "resource_type": "org.user",
+      "parameters": {
+        "user_id": {
+          "type": "string",
+          "description": "员工 ID、登录账号、工号或姓名",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "list_positions",
+      "title": "查询标准岗位列表",
+      "description": "列出当前租户下的所有标准岗位及其编码与说明。",
+      "category": "org",
+      "risk_level": "read",
+      "required_perm": "org:org:read",
+      "resource_type": "org.position",
+      "parameters": {
+        "keyword": {
+          "type": "string",
+          "description": "岗位名称或编码关键字（可选）",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "search_organizations",
+      "title": "检索组织架构节点",
+      "description": "按关键字或层级深度（0~5）检索集团组织架构，返回组织 ID、编码、名称、层级、类型与状态。",
+      "category": "org",
+      "risk_level": "read",
+      "required_perm": "org:org:read",
+      "resource_type": "org.organization",
+      "parameters": {
+        "depth": {
+          "type": "integer",
+          "description": "组织层级深度，0 为集团总部，最高 5（可选）",
+          "required": false
+        },
+        "keyword": {
+          "type": "string",
+          "description": "组织名称或编码关键字（可选）",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 10，最大 25",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "search_users",
+      "title": "查询授权范围内的员工",
+      "description": "按姓名、工号、账号关键字或启用/停用状态查询当前用户有权查看的员工列表（自动遵守行级数据范围）。",
+      "category": "org",
+      "risk_level": "read",
+      "required_perm": "org:user:read",
+      "resource_type": "org.user",
+      "parameters": {
+        "gender": {
+          "type": "string",
+          "description": "按性别筛选：male / female / unknown（可选）",
+          "required": false,
+          "enum": [
+            "male",
+            "female",
+            "unknown"
+          ]
+        },
+        "include_children": {
+          "type": "boolean",
+          "description": "按组织筛选时是否包含下级组织，默认 true（可选）",
+          "required": false
+        },
+        "keyword": {
+          "type": "string",
+          "description": "员工姓名、工号或登录账号关键字（可选）",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 10，最大 20",
+          "required": false
+        },
+        "org_id": {
+          "type": "string",
+          "description": "按组织筛选，支持组织 ID、编码或名称（可选）",
+          "required": false
+        },
+        "role_code": {
+          "type": "string",
+          "description": "按角色编码筛选，如 admin、user（可选）",
+          "required": false
+        },
+        "source": {
+          "type": "string",
+          "description": "账号来源（可选）",
+          "required": false
+        },
+        "status": {
+          "type": "string",
+          "description": "员工状态：active 或 disabled（可选）",
+          "required": false,
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        }
+      }
+    },
+    {
+      "name": "transfer_user",
+      "title": "调动员工所属组织",
+      "description": "将指定员工的主属组织调动到目标组织节点。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:user:transfer",
+      "resource_type": "org.user",
+      "parameters": {
+        "target_org_id": {
+          "type": "string",
+          "description": "目标组织 ID、编码或名称",
+          "required": true
+        },
+        "user_id": {
+          "type": "string",
+          "description": "员工 ID、登录账号、工号或姓名",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "update_organization",
+      "title": "修改组织节点信息",
+      "description": "修改指定组织的名称、类型、说明或启用/停用状态。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:org:write",
+      "resource_type": "org.organization",
+      "parameters": {
+        "description": {
+          "type": "string",
+          "description": "新的组织说明（可选）",
+          "required": false
+        },
+        "id": {
+          "type": "string",
+          "description": "组织 ID、编码或名称",
+          "required": true
+        },
+        "leader_id": {
+          "type": "string",
+          "description": "新的组织负责人 ID、账号、工号或姓名（可选）",
+          "required": false
+        },
+        "name": {
+          "type": "string",
+          "description": "新的组织名称（可选）",
+          "required": false
+        },
+        "org_type": {
+          "type": "string",
+          "description": "新的组织类型（可选）",
+          "required": false,
+          "enum": [
+            "group",
+            "division",
+            "company",
+            "center",
+            "department",
+            "section",
+            "team"
+          ]
+        },
+        "parent_id": {
+          "type": "string",
+          "description": "新的上级组织 ID、编码或名称（可选）",
+          "required": false
+        },
+        "sort_order": {
+          "type": "integer",
+          "description": "新的排序号（可选）",
+          "required": false
+        },
+        "status": {
+          "type": "string",
+          "description": "状态：active 或 disabled（可选）",
+          "required": false,
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        }
+      }
+    },
+    {
+      "name": "update_user",
+      "title": "修改员工资料",
+      "description": "修改指定员工的姓名、职务、邮箱或手机号。",
+      "category": "org",
+      "risk_level": "confirm",
+      "required_perm": "org:user:update",
+      "resource_type": "org.user",
+      "parameters": {
+        "avatar_url": {
+          "type": "string",
+          "description": "新头像地址（可选）",
+          "required": false
+        },
+        "code": {
+          "type": "string",
+          "description": "新工号（可选）",
+          "required": false
+        },
+        "display_name": {
+          "type": "string",
+          "description": "新姓名（可选）",
+          "required": false
+        },
+        "email": {
+          "type": "string",
+          "description": "新邮箱（可选）",
+          "required": false
+        },
+        "gender": {
+          "type": "string",
+          "description": "新性别：male / female / unknown（可选）",
+          "required": false,
+          "enum": [
+            "male",
+            "female",
+            "unknown"
+          ]
+        },
+        "phone": {
+          "type": "string",
+          "description": "新手机号（可选）",
+          "required": false
+        },
+        "title": {
+          "type": "string",
+          "description": "新职务（可选）",
+          "required": false
+        },
+        "user_id": {
+          "type": "string",
+          "description": "员工 ID、登录账号、工号或姓名",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "list_orgsync_configs",
+      "title": "查询组织同步配置",
+      "description": "列出当前租户已配置的外部组织主数据同步源及其调度状态。",
+      "category": "orgsync",
+      "risk_level": "read",
+      "required_perm": "orgsync:read",
+      "resource_type": "orgsync.config",
+      "parameters": {}
+    },
+    {
+      "name": "list_orgsync_runs",
+      "title": "查询组织同步执行记录",
+      "description": "查看近期组织同步任务的执行状态、新增/更新/停用人数统计。",
+      "category": "orgsync",
+      "risk_level": "read",
+      "required_perm": "orgsync:read",
+      "resource_type": "orgsync.run",
+      "parameters": {
+        "config_id": {
+          "type": "string",
+          "description": "同步配置 ID（可选）",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 10",
+          "required": false
+        }
+      }
+    },
+    {
+      "name": "trigger_orgsync",
+      "title": "触发组织主数据同步",
+      "description": "将指定组织同步配置提交至后台队列执行。",
+      "category": "orgsync",
+      "risk_level": "confirm",
+      "required_perm": "orgsync:run",
+      "resource_type": "orgsync.run",
+      "parameters": {
+        "config_id": {
+          "type": "string",
+          "description": "目标同步配置 ID",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "cancel_job",
+      "title": "取消后台任务",
+      "description": "取消正在排队或运行中的后台异步任务。",
+      "category": "system",
+      "risk_level": "confirm",
+      "required_perm": "orgsync:run",
+      "resource_type": "orgsync.run",
+      "parameters": {
+        "job_id": {
+          "type": "integer",
+          "description": "后台任务 ID",
+          "required": true
+        }
+      }
+    },
+    {
+      "name": "list_jobs",
+      "title": "查询后台任务队列",
+      "description": "查询后台异步任务的执行状态（运行中、已完成、失败、等待重试等）。",
+      "category": "system",
+      "risk_level": "read",
+      "required_perm": "audit:read",
+      "resource_type": "audit.log",
+      "parameters": {
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 10，最大 25",
+          "required": false
+        },
+        "state": {
+          "type": "string",
+          "description": "任务状态筛选（可选）：available / running / completed / retryable / discarded / cancelled",
+          "required": false,
+          "enum": [
+            "available",
+            "running",
+            "completed",
+            "retryable",
+            "discarded",
+            "cancelled"
+          ]
+        }
+      }
+    },
+    {
+      "name": "query_audit_logs",
+      "title": "查询系统审计日志",
+      "description": "按关键字、HTTP 方法或状态码分组检索近期系统操作审计日志。",
+      "category": "system",
+      "risk_level": "read",
+      "required_perm": "audit:read",
+      "resource_type": "audit.log",
+      "parameters": {
+        "keyword": {
+          "type": "string",
+          "description": "动作、路径或操作者关键字（可选）",
+          "required": false
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回条数，默认 10，最大 25",
+          "required": false
+        },
+        "method": {
+          "type": "string",
+          "description": "HTTP 方法：GET / POST / PUT / PATCH / DELETE（可选）",
+          "required": false,
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ]
+        },
+        "status_group": {
+          "type": "string",
+          "description": "状态码分组：2xx / 4xx / 5xx（可选）",
+          "required": false,
+          "enum": [
+            "2xx",
+            "4xx",
+            "5xx"
+          ]
+        }
+      }
+    },
+    {
+      "name": "retry_job",
+      "title": "重试后台任务",
+      "description": "重新调度执行一个失败或已取消的后台异步任务。",
+      "category": "system",
+      "risk_level": "confirm",
+      "required_perm": "orgsync:run",
+      "resource_type": "orgsync.run",
+      "parameters": {
+        "job_id": {
+          "type": "integer",
+          "description": "后台任务 ID",
+          "required": true
+        }
+      }
+    }
+  ]
+}

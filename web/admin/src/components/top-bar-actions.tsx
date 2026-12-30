@@ -1,19 +1,32 @@
-import { LanguageSwitch } from '@/components/language-switch'
-import { ProfileDropdown } from '@/components/profile-dropdown'
+import { useI18n } from '@/i18n'
+import { Sparkles } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { useAgentCopilot } from '@/context/agent-provider'
+import { Button } from '@/components/ui/button'
 import { Search } from '@/components/search'
-import { ThemeSwitch } from '@/components/theme-switch'
 
 export function TopBarActions() {
+  const { t } = useI18n()
+  const { open: agentOpen, setOpen: setAgentOpen, askAgent } = useAgentCopilot()
+
   return (
-    <div className='ms-auto flex shrink-0 items-center gap-2 sm:gap-3 enterprise:gap-1 enterprise:sm:gap-2'>
+    <div className='ms-auto flex shrink-0 items-center gap-2'>
       <Search />
-      <div className='contents enterprise:flex enterprise:items-center enterprise:gap-0.5'>
-        <LanguageSwitch />
-        <ThemeSwitch />
-      </div>
-      <div className='contents enterprise:flex enterprise:items-center enterprise:border-s enterprise:ps-2'>
-        <ProfileDropdown />
-      </div>
+      <Button
+        type='button'
+        variant={agentOpen ? 'default' : 'outline'}
+        size='sm'
+        aria-pressed={agentOpen}
+        className={cn(
+          'h-8 gap-1.5 text-xs',
+          !agentOpen &&
+            'border-primary/25 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary'
+        )}
+        onClick={() => (agentOpen ? setAgentOpen(false) : askAgent())}
+      >
+        <Sparkles className='size-3.5' aria-hidden='true' />
+        <span>{t('nav.agentCopilot')}</span>
+      </Button>
     </div>
   )
 }

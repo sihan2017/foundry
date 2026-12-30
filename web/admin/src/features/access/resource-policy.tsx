@@ -127,7 +127,7 @@ export function ResourcePolicy(props: ResourcePolicyProps) {
   return (
     <div className='grid min-w-0 items-start gap-3 md:grid-cols-[minmax(11rem,1fr)_minmax(0,2.85fr)]'>
       <aside
-        className='min-w-0 space-y-2 rounded-lg border p-2'
+        className='min-w-0 space-y-2 rounded-lg border border-border bg-background/60 p-2.5'
         aria-label={t('access.menuResources')}
       >
         <Input
@@ -153,7 +153,7 @@ export function ResourcePolicy(props: ResourcePolicyProps) {
           fields={group?.fields ?? []}
         />
       ) : (
-        <p className='rounded-lg border p-3 text-sm text-muted-foreground'>
+        <p className='rounded-lg border border-border bg-background/60 p-3 text-sm text-muted-foreground'>
           {t('common.noResults')}
         </p>
       )}
@@ -203,7 +203,7 @@ function ResourcePolicyPanel({
   const manualSections = ['button', 'block', 'api'] as const
 
   return (
-    <section className='min-w-0 space-y-3 rounded-lg border p-3'>
+    <section className='min-w-0 space-y-3 rounded-lg border border-border bg-background/50 p-3.5'>
       <div className='space-y-1'>
         <h3 className='font-medium break-words'>{breadcrumb}</h3>
         {node && (
@@ -363,9 +363,9 @@ function ResourcePolicyPanel({
             className='rounded-md border'
             open={kind !== 'api' || undefined}
           >
-            <summary className='cursor-pointer px-2.5 py-2 text-sm font-medium'>
+            <summary className='cursor-pointer rounded-md px-2.5 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden'>
               {t(`access.types.${kind}`)}{' '}
-              <span className='ms-1 font-normal text-muted-foreground'>
+              <span className='ms-1 font-normal text-muted-foreground tabular-nums'>
                 {rows.filter((item) => hasGrant(item.code)).length}/
                 {rows.length}
               </span>
@@ -390,9 +390,16 @@ function ResourcePolicyPanel({
                     />
                     <span className='min-w-0 space-y-0.5'>
                       <span className='block break-words'>
-                        {endpoint
-                          ? `${title(item.code)} · ${endpoint.method} ${endpoint.path}`
-                          : title(item.code)}
+                        {endpoint ? (
+                          <>
+                            {title(item.code)} ·{' '}
+                            <span className='font-mono text-xs'>
+                              {endpoint.method} {endpoint.path}
+                            </span>
+                          </>
+                        ) : (
+                          title(item.code)
+                        )}
                       </span>
                       {endpoint?.super_only && (
                         <span className='block text-xs text-muted-foreground'>

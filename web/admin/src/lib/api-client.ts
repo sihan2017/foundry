@@ -108,6 +108,123 @@ export async function apiPut<T>(url: string, data?: object): Promise<T> {
   return apiClient.put(url, data) as Promise<T>
 }
 
+export async function apiPatch<T>(url: string, data?: object): Promise<T> {
+  return apiClient.patch(url, data) as Promise<T>
+}
+
 export async function apiDelete<T>(url: string): Promise<T> {
   return apiClient.delete(url) as Promise<T>
+}
+
+async function consumeSSEStream<TEvent>(
+  url: string,
+  init: RequestInit,
+  onEvent: (event: TEvent) => void
+): Promise<void> {
+  const base = getAppConfig().apiBaseUrl.replace(/\/$/, '')
+  const fullUrl = url.startsWith('http') ? url : `${base}${url}`
+
+  const doFetch = () =>
+    fetch(fullUrl, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        Accept: 'text/event-stream',
+        ...(init.headers ?? {}),
+      },
+    })
+
+  let res = await doFetch()
+  if (res.status === 401) {
+    try {
+      if (!refreshRequest) {
+        refreshRequest = refreshClient
+          .post('/api/v1/auth/refresh')
+          .finally(() => {
+            refreshRequest = null
+          })
+      }
+      await refreshRequest
+      useAuthStore.getState().auth.setAuthenticated(true)
+      useAuthStore.getState().auth.expireCapabilities()
+      res = await doFetch()
+    } catch {
+      useAuthStore.getState().auth.reset()
+      if (
+        typeof window !== 'undefined' &&
+        window.location.pathname !== '/admin/sign-in'
+      ) {
+        window.location.assign(
+          adminSignInLocation(window.location.pathname, window.location.search)
+        )
+      }
+      throw new Error('登录已过期，请重新登录')
+    }
+  }
+
+  if (!res.ok) {
+    let message = `请求失败 (${res.status})`
+    try {
+      const errBody = (await res.json()) as { message?: string }
+      if (errBody?.message) message = errBody.message
+    } catch {
+      // ignore non-json error body
+    }
+    throw new Error(message)
+  }
+
+  if (!res.body) {
+    throw new Error('浏览器不支持流式响应')
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop() ?? ''
+    for (const part of parts) {
+      const lines = part.split('\n')
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue
+        const payload = line.slice(5).trim()
+        if (!payload) continue
+        try {
+          onEvent(JSON.parse(payload) as TEvent)
+        } catch {
+          // ignore malformed SSE frame
+        }
+      }
+    }
+  }
+}
+
+export async function apiPostStream<TEvent>(
+  url: string,
+  data: object,
+  onEvent: (event: TEvent) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  return consumeSSEStream(
+    url,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      signal,
+    },
+    onEvent
+  )
+}
+
+export async function apiGetStream<TEvent>(
+  url: string,
+  onEvent: (event: TEvent) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  return consumeSSEStream(url, { method: 'GET', signal }, onEvent)
 }

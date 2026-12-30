@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
+	"github.com/zhoujian/go-react-admin/server/internal/modules/agent"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/audit"
 	"github.com/zhoujian/go-react-admin/server/internal/modules/authz"
 	authzdomain "github.com/zhoujian/go-react-admin/server/internal/modules/authz/domain"
@@ -58,6 +59,7 @@ type App struct {
 	Meta          *meta.Module
 	DSH           *dsh.Module
 	Audit         *audit.Service
+	Agent         *agent.Module
 
 	Engine *gin.Engine
 }
@@ -238,6 +240,7 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 	orgsync.RegisterPermissions(authzMod.Service.Registry())
 	audit.RegisterPermissions(authzMod.Service.Registry())
 	meta.RegisterPermissions(authzMod.Service.Registry())
+	agent.RegisterPermissions(authzMod.Service.Registry())
 	registerPageResources(authzMod.Service.Registry())
 
 	if err := authzMod.Service.Bootstrap(ctx, "default"); err != nil {
@@ -287,6 +290,23 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 		return nil, fmt.Errorf("bootstrap meta: %w", err)
 	}
 
+	// 5. Wire CloudWeGo Eino Agent Copilot module (DB-configured models + Fallback routing)
+	agentMod := agent.NewModule(cfg.Agent, cfg.Auth.OPCryptoSecret, database.GORM, authzMod.Service)
+	agentMod.Service.SetAuditRecorder(func(ctx context.Context, p principal.Principal, action, resourceType, resourceID string, detail map[string]any) {
+		_ = auditSvc.Record(ctx, audit.AuditLog{
+			TenantID:      p.EffectiveTenant(),
+			PrincipalKind: string(p.Kind),
+			PrincipalID:   p.ID,
+			Action:        action,
+			ResourceType:  resourceType,
+			ResourceID:    resourceID,
+			StatusCode:    200,
+			IP:            p.SourceIP,
+			RequestID:     response.RequestIDFromContext(ctx),
+			Detail:        detail,
+		})
+	})
+
 	if startScheduler {
 		if err := sched.Start(ctx); err != nil {
 			closeStarted()
@@ -312,7 +332,9 @@ func NewApp(ctx context.Context, cfgPath string, startScheduler bool) (*App, err
 		Meta:          metaMod,
 		DSH:           dshMod,
 		Audit:         auditSvc,
+		Agent:         agentMod,
 	}
+	registerBuiltinAgentTools(app)
 	app.Engine = app.buildRouter()
 	routes := map[string]bool{}
 	for _, route := range app.Engine.Routes() {
@@ -360,6 +382,9 @@ func (a *App) buildRouter() *gin.Engine {
 	a.Authz.Handler.RegisterRoutes(api, authMW)
 	a.OrgSync.Handler.RegisterRoutes(api, authMW)
 	a.Meta.Handler.RegisterRoutes(api, authMW)
+	if a.Agent != nil {
+		a.Agent.Handler.RegisterRoutes(api, authMW)
+	}
 	audit.RegisterRoutes(api, authMW, a.Audit, a.Authz.Service)
 
 	// System info & River Jobs endpoints

@@ -16,14 +16,14 @@ export function SignIn() {
 
   return (
     <AuthLayout>
-      <Card className='w-full gap-4'>
-        <CardHeader>
-          <CardTitle className='text-lg tracking-tight'>
+      <Card className='w-full gap-4 py-6 shadow-card'>
+        <CardHeader className='px-6'>
+          <CardTitle className='text-lg font-semibold tracking-tight'>
             {t('auth.signInTitle')}
           </CardTitle>
           <CardDescription>{t('auth.signInDescription')}</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className='px-6'>
           <UserAuthForm redirectTo={return_to || redirect} />
         </CardContent>
       </Card>

@@ -8,9 +8,6 @@ const DEFAULT_THEME = 'system'
 const THEME_COOKIE_NAME = 'vite-ui-theme'
 const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1 year
 
-type Palette = 'enterprise' | 'classic'
-const PALETTE_COOKIE_NAME = 'theme-palette'
-
 type ThemeProviderProps = {
   children: React.ReactNode
   defaultTheme?: Theme
@@ -23,8 +20,6 @@ type ThemeProviderState = {
   theme: Theme
   setTheme: (theme: Theme) => void
   resetTheme: () => void
-  palette: Palette
-  setPalette: (palette: Palette) => void
 }
 
 const initialState: ThemeProviderState = {
@@ -33,8 +28,6 @@ const initialState: ThemeProviderState = {
   theme: DEFAULT_THEME,
   setTheme: () => null,
   resetTheme: () => null,
-  palette: 'enterprise',
-  setPalette: () => null,
 }
 
 const ThemeContext = createContext<ThemeProviderState>(initialState)
@@ -49,19 +42,6 @@ export function ThemeProvider({
     () => (getCookie(storageKey) as Theme) || defaultTheme
   )
 
-  const [palette, changePalette] = useState<Palette>(() =>
-    getCookie(PALETTE_COOKIE_NAME) === 'classic' ? 'classic' : 'enterprise'
-  )
-  useEffect(() => {
-    document.documentElement.dataset.palette = palette
-  }, [palette])
-
-  const setPalette = (value: Palette) => {
-    setCookie(PALETTE_COOKIE_NAME, value, THEME_COOKIE_MAX_AGE)
-    changePalette(value)
-  }
-
-  // Optimized: Memoize the resolved theme calculation to prevent unnecessary re-computations
   const resolvedTheme = useMemo((): ResolvedTheme => {
     if (theme === 'system') {
       return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -76,8 +56,17 @@ export function ThemeProvider({
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
     const applyTheme = (currentResolvedTheme: ResolvedTheme) => {
-      root.classList.remove('light', 'dark') // Remove existing theme classes
-      root.classList.add(currentResolvedTheme) // Add the new theme class
+      root.classList.remove('light', 'dark')
+      root.classList.add(currentResolvedTheme)
+      delete root.dataset.palette
+
+      const metaThemeColor = document.querySelector("meta[name='theme-color']")
+      if (metaThemeColor) {
+        metaThemeColor.setAttribute(
+          'content',
+          currentResolvedTheme === 'dark' ? '#0b1120' : '#f5f8fc'
+        )
+      }
     }
 
     const handleChange = () => {
@@ -90,13 +79,12 @@ export function ThemeProvider({
     applyTheme(resolvedTheme)
 
     mediaQuery.addEventListener('change', handleChange)
-
     return () => mediaQuery.removeEventListener('change', handleChange)
   }, [theme, resolvedTheme])
 
-  const setTheme = (theme: Theme) => {
-    setCookie(storageKey, theme, THEME_COOKIE_MAX_AGE)
-    _setTheme(theme)
+  const setTheme = (nextTheme: Theme) => {
+    setCookie(storageKey, nextTheme, THEME_COOKIE_MAX_AGE)
+    _setTheme(nextTheme)
   }
 
   const resetTheme = () => {
@@ -110,8 +98,6 @@ export function ThemeProvider({
     resetTheme,
     theme,
     setTheme,
-    palette,
-    setPalette,
   }
 
   return (

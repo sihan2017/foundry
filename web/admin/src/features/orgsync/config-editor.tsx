@@ -418,7 +418,8 @@ export function SyncConfigEditor({
   ]
   if (!authChoices.some(([key]) => key === draft.auth))
     authChoices.push([draft.auth, draft.auth])
-  const paneClass = 'min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4'
+  const paneClass =
+    'min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 py-4'
   return (
     <Sheet open onOpenChange={(open) => !open && !save.isPending && onClose()}>
       <SheetContent className='w-full gap-0 sm:max-w-3xl'>
@@ -638,11 +639,10 @@ export function SyncConfigEditor({
               {t('common.cancel')}
             </Button>
             <Button
+              loading={save.isPending}
               onClick={submit}
               disabled={
-                save.isPending ||
-                !draft.name.trim() ||
-                (isHTTP && !draft.users.url.trim())
+                !draft.name.trim() || (isHTTP && !draft.users.url.trim())
               }
             >
               {t('common.save')}

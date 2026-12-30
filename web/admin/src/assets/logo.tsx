@@ -1,24 +1,68 @@
-import { type SVGProps } from 'react'
+import { type ImgHTMLAttributes } from 'react'
+import assistantAvatarImg from '@/assets/brand/assistant-avatar.jpg'
+import foundryLogoImg from '@/assets/brand/foundry-logo.jpg'
 import { cn } from '@/lib/utils'
 
-export function Logo({ className, ...props }: SVGProps<SVGSVGElement>) {
+/**
+ * Foundry brand icon — geometric prism anvil with luminous cyan core.
+ */
+export function LogoMark({
+  className,
+  alt = 'Foundry',
+  ...props
+}: ImgHTMLAttributes<HTMLImageElement>) {
   return (
-    <svg
-      id='shadcn-admin-logo'
-      viewBox='0 0 24 24'
-      xmlns='http://www.w3.org/2000/svg'
-      height='24'
-      width='24'
-      fill='none'
-      stroke='currentColor'
-      strokeWidth='2'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      className={cn('size-6', className)}
+    <img
+      src={foundryLogoImg}
+      alt={alt}
+      className={cn(
+        'size-7 shrink-0 rounded-lg object-cover shadow-2xs select-none',
+        className
+      )}
       {...props}
-    >
-      <title>Shadcn-Admin</title>
-      <path d='M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3' />
-    </svg>
+    />
+  )
+}
+
+/**
+ * Foundry brand badge — slightly larger mark for auth & hero headers.
+ */
+export function Logo({
+  className,
+  alt = 'Foundry',
+  ...props
+}: ImgHTMLAttributes<HTMLImageElement>) {
+  return (
+    <img
+      id='foundry-logo'
+      src={foundryLogoImg}
+      alt={alt}
+      className={cn(
+        'size-9 shrink-0 rounded-xl object-cover shadow-xs select-none',
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * 铸灵 (Foundry AI Assistant) avatar.
+ */
+export function AssistantAvatar({
+  className,
+  alt = '铸灵',
+  ...props
+}: ImgHTMLAttributes<HTMLImageElement>) {
+  return (
+    <img
+      src={assistantAvatarImg}
+      alt={alt}
+      className={cn(
+        'size-8 shrink-0 rounded-full border border-primary/20 object-cover shadow-2xs select-none',
+        className
+      )}
+      {...props}
+    />
   )
 }

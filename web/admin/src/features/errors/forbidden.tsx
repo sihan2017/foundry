@@ -7,18 +7,24 @@ export function ForbiddenError() {
   const navigate = useNavigate()
   const { history } = useRouter()
   return (
-    <div className='h-svh'>
-      <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
-        <h1 className='text-[7rem] leading-tight font-bold'>403</h1>
+    <div className='flex min-h-svh w-full p-6'>
+      <div className='m-auto flex w-full max-w-md flex-col items-center justify-center gap-2 text-center'>
+        <h1 className='text-[7rem] leading-tight font-bold tabular-nums'>
+          403
+        </h1>
         <span className='font-medium'>{t('access.forbiddenTitle')}</span>
-        <p className='text-center text-muted-foreground'>
+        <p className='text-sm text-muted-foreground'>
           {t('access.forbiddenHint')}
         </p>
-        <div className='mt-6 flex gap-4'>
-          <Button variant='outline' onClick={() => history.go(-1)}>
+        <div className='mt-6 flex gap-3'>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => history.go(-1)}
+          >
             {t('access.goBack')}
           </Button>
-          <Button onClick={() => navigate({ to: '/' })}>
+          <Button type='button' onClick={() => void navigate({ to: '/' })}>
             {t('access.goHome')}
           </Button>
         </div>

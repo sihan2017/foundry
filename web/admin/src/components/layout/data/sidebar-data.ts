@@ -10,38 +10,151 @@ import {
   RefreshCw,
   ScrollText,
   Settings,
+  Sparkles,
   Table2,
   Users,
+  type LucideIcon,
 } from 'lucide-react'
 
-import type { LucideIcon } from 'lucide-react'
+export type AppDomain = 'workspace' | 'platform'
 
 // Stable route identifiers map only to built-in routes. The server controls
 // which entries appear, with what labels and in which order and group.
-interface NavigationRoute {
+export interface NavigationRoute {
   url: string
   titleKey: string
   icon: LucideIcon
+  domain: AppDomain
   external?: boolean
 }
 
 export const navigationRoutes = new Map<string, NavigationRoute>([
-  ['dashboard', { url: '/', titleKey: 'nav.dashboard', icon: LayoutDashboard }],
-  ['users', { url: '/users', titleKey: 'nav.users', icon: Users }],
-  ['orgs', { url: '/orgs', titleKey: 'nav.orgs', icon: Network }],
-  ['orgsync', { url: '/orgsync', titleKey: 'nav.orgsync', icon: RefreshCw }],
-  ['roles', { url: '/roles', titleKey: 'access.rolePolicies', icon: KeyRound }],
+  [
+    'dashboard',
+    {
+      url: '/',
+      titleKey: 'nav.dashboard',
+      icon: LayoutDashboard,
+      domain: 'workspace',
+    },
+  ],
+  [
+    'dyn_data',
+    {
+      url: '/data',
+      titleKey: 'nav.dynData',
+      icon: Table2,
+      domain: 'workspace',
+    },
+  ],
+  [
+    'users',
+    {
+      url: '/users',
+      titleKey: 'nav.users',
+      icon: Users,
+      domain: 'platform',
+    },
+  ],
+  [
+    'orgs',
+    {
+      url: '/orgs',
+      titleKey: 'nav.orgs',
+      icon: Network,
+      domain: 'platform',
+    },
+  ],
+  [
+    'orgsync',
+    {
+      url: '/orgsync',
+      titleKey: 'nav.orgsync',
+      icon: RefreshCw,
+      domain: 'platform',
+    },
+  ],
+  [
+    'roles',
+    {
+      url: '/roles',
+      titleKey: 'access.rolePolicies',
+      icon: KeyRound,
+      domain: 'platform',
+    },
+  ],
   [
     'simulator',
-    { url: '/simulator', titleKey: 'nav.simulator', icon: FlaskConical },
+    {
+      url: '/simulator',
+      titleKey: 'nav.simulator',
+      icon: FlaskConical,
+      domain: 'platform',
+    },
   ],
-  ['sso', { url: '/sso', titleKey: 'nav.sso', icon: Link2 }],
-  ['apikeys', { url: '/api-keys', titleKey: 'nav.apiKeys', icon: Key }],
-  ['models', { url: '/models', titleKey: 'nav.models', icon: Boxes }],
-  ['dyn_data', { url: '/data', titleKey: 'nav.dynData', icon: Table2 }],
-  ['audit', { url: '/audit', titleKey: 'nav.audit', icon: ScrollText }],
-  ['jobs', { url: '/jobs', titleKey: 'nav.jobs', icon: Clock }],
-  ['settings', { url: '/settings', titleKey: 'nav.settings', icon: Settings }],
+  [
+    'sso',
+    {
+      url: '/sso',
+      titleKey: 'nav.sso',
+      icon: Link2,
+      domain: 'platform',
+    },
+  ],
+  [
+    'apikeys',
+    {
+      url: '/api-keys',
+      titleKey: 'nav.apiKeys',
+      icon: Key,
+      domain: 'platform',
+    },
+  ],
+  [
+    'models',
+    {
+      url: '/models',
+      titleKey: 'nav.models',
+      icon: Boxes,
+      domain: 'platform',
+    },
+  ],
+  [
+    'audit',
+    {
+      url: '/audit',
+      titleKey: 'nav.audit',
+      icon: ScrollText,
+      domain: 'platform',
+    },
+  ],
+  [
+    'jobs',
+    {
+      url: '/jobs',
+      titleKey: 'nav.jobs',
+      icon: Clock,
+      domain: 'platform',
+    },
+  ],
+  [
+    'ai_models',
+    {
+      url: '/ai-models',
+      titleKey: 'nav.aiModels',
+      icon: Sparkles,
+      domain: 'platform',
+    },
+  ],
+  [
+    'settings',
+    {
+      url: '/settings',
+      titleKey: 'nav.settings',
+      icon: Settings,
+      domain: 'platform',
+    },
+  ],
 ])
 
 const groupTitles = new Map([
@@ -59,8 +172,17 @@ export function menuTitleKey(code: string, routeKey: string) {
 
 export function getRouteKey(pathname: string): string | undefined {
   for (const [key, { url, external }] of navigationRoutes) {
-    if (!external && (pathname === url || (url !== '/' && pathname.startsWith(`${url}/`)))) {
+    if (
+      !external &&
+      (pathname === url || (url !== '/' && pathname.startsWith(`${url}/`)))
+    ) {
       return key
     }
   }
+}
+
+export function getDomainForUrl(url: string): AppDomain {
+  const key = getRouteKey(url)
+  if (!key) return 'workspace'
+  return navigationRoutes.get(key)?.domain ?? 'workspace'
 }

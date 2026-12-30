@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useI18n } from '@/i18n'
-import { Copy, KeyRound } from 'lucide-react'
+import { Copy, KeyRound, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiPost } from '@/lib/api-client'
@@ -56,8 +56,16 @@ export function DelegatedCredentials() {
     },
     onError: (error) => toast.error(error.message),
   })
+  const resetForm = () => {
+    setSubject('')
+    setScopes([])
+    setResources('')
+    setTTL('1800')
+    setToken('')
+  }
+
   return (
-    <Card className='max-w-3xl'>
+    <Card>
       <CardHeader>
         <CardTitle className='flex items-center gap-2 text-base'>
           <KeyRound className='size-4' />
@@ -116,7 +124,11 @@ export function DelegatedCredentials() {
               </SelectTrigger>
               <SelectContent>
                 {[300, 1800, 3600].map((seconds) => (
-                  <SelectItem key={seconds} value={String(seconds)}>
+                  <SelectItem
+                    key={seconds}
+                    value={String(seconds)}
+                    className='tabular-nums'
+                  >
                     {t('catalog.credentialMinutes', { count: seconds / 60 })}
                   </SelectItem>
                 ))}
@@ -137,19 +149,29 @@ export function DelegatedCredentials() {
             }))}
           />
         </div>
-        <Button
-          disabled={
-            mint.isPending ||
-            scopes.length === 0 ||
-            (kind === 'agent' && !subject.trim())
-          }
-          onClick={() => {
-            setToken('')
-            mint.mutate()
-          }}
-        >
-          {t('simulator.mintBtn')}
-        </Button>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button
+            loading={mint.isPending}
+            disabled={scopes.length === 0 || (kind === 'agent' && !subject.trim())}
+            onClick={() => {
+              setToken('')
+              mint.mutate()
+            }}
+          >
+            {t('simulator.mintBtn')}
+          </Button>
+          {(token || subject || scopes.length > 0 || resources) && (
+            <Button
+              type='button'
+              variant='outline'
+              disabled={mint.isPending}
+              onClick={resetForm}
+            >
+              <RotateCcw className='size-3.5' />
+              {t('common.reset')}
+            </Button>
+          )}
+        </div>
         {token && (
           <div className='space-y-2 rounded-md border bg-muted/30 p-3'>
             <div className='flex items-center justify-between gap-2'>

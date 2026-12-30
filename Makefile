@@ -1,4 +1,4 @@
-.PHONY: help db-up db-down migrate seed dev-server dev-web build-web build-standalone test lint clean
+.PHONY: help db-up db-down migrate seed dev-server dev-web build-web build-standalone gen-agent-tools test lint clean
 
 APP_NAME := fde-server
 SERVER_DIR := server
@@ -13,12 +13,13 @@ help:
 	@echo "  make db-down          Stop docker compose services"
 	@echo "  make migrate          Run database migrations (goose + river)"
 	@echo "  make seed             Seed initial super_admin, orgs, OIDC clients, demo orgsync"
-	@echo "  make seed-scale       Seed enterprise-scale dataset (600 orgs / 7 levels / 10000 users)"
+	@echo "  make seed-scale       Seed enterprise-scale dataset (500 orgs / 6 levels / 10000 users)"
 	@echo "  make migrate-local-pg Cut over DSN, migrate and seed local PostgreSQL (127.0.0.1:5432)"
 	@echo "  make dev-server       Run Go server in standalone dev mode"
 	@echo "  make dev-web          Run Vite dev server (proxies /api, /oauth, /.well-known)"
 	@echo "  make build-web        Build frontend and copy to go:embed dist directory"
 	@echo "  make build-standalone Build frontend + single Go binary into bin/$(APP_NAME)"
+	@echo "  make gen-agent-tools  Deterministically generate AI tool catalog JSON & Markdown"
 	@echo "  make test             Run all Go unit and integration tests"
 
 db-up:
@@ -61,6 +62,9 @@ build-standalone: build-web
 build-server:
 	mkdir -p bin
 	cd $(SERVER_DIR) && CGO_ENABLED=0 go build -o ../bin/$(APP_NAME) ./cmd/server
+
+gen-agent-tools:
+	cd $(SERVER_DIR) && go run ./cmd/toolgen
 
 test:
 	cd $(SERVER_DIR) && go test -v ./...

@@ -31,13 +31,13 @@ make build-standalone
 ./scripts/start.sh
 ```
 
-访问 `http://localhost:8080`，默认账号 `admin` / `Admin@123456`。**登录后请立即修改初始密码。**
+访问 `http://localhost:8888`，默认账号 `admin` / `Admin@123456`。**登录后请立即修改初始密码。**
 
 前后端分离开发：
 
 ```bash
-make dev-server   # 后端 :8080
-make dev-web      # 前端 :5173，已配置代理到 :8080
+make dev-server   # 后端 :8888
+make dev-web      # 前端 :5173，已配置代理到 :8888
 ```
 
 连接参数全部集中在 `.env`，可用 `LOCAL_PG_*` 环境变量临时覆盖，无需改动 `config.yaml`。`.env.example` 中逐项注释了所有可用变量，包括 `FDE_` 前缀的后端配置覆盖项。

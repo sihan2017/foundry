@@ -3,17 +3,17 @@
 mode: standalone
 
 server:
-  addr: ":8080"
+  addr: ":8888"
   mode: "debug" # PRODUCTION: set to "release"
   cors_origins:
     - "http://localhost:5173"
-    - "http://localhost:8080"
+    - "http://localhost:8888"
     - "http://localhost:9080"
 
 database:
   # Local PostgreSQL, overridable via .env / FDE_DATABASE_DSN.
   # PRODUCTION: point at your managed database and use sslmode=require.
-  dsn: "postgres://postgres:change_me@127.0.0.1:5432/go_react_admin?sslmode=disable"
+  dsn: "postgres://foundry_app:change_me@127.0.0.1:5432/foundry?sslmode=disable"
   max_open_conns: 20
   max_idle_conns: 5
 
@@ -41,11 +41,11 @@ locker:
 
 web:
   embed: true
-  title: "Go React Admin"
+  title: "Foundry"
   api_base_url: "" # Empty means same-origin
 
 auth:
-  issuer: "http://localhost:8080" # PRODUCTION: your public https origin
+  issuer: "http://localhost:8888" # PRODUCTION: your public https origin
   access_token_ttl: 15m
   refresh_token_ttl: 168h # 7 days
   # PRODUCTION REQUIRED: set a unique random 32-byte secret.
@@ -58,3 +58,8 @@ gateway:
   verify_mode: "both" # local | gateway | both
   shared_secret: "" # PRODUCTION: set before enabling the gateway
   principal_header: "X-Auth-Principal"
+
+# Built-in Foundry Agent powered by CloudWeGo Eino.
+# Model providers, API keys (encrypted in PG), Eino parameters & fallback routing are configured in the Platform UI (/ai-models).
+agent:
+  max_steps: 5

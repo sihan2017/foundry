@@ -1,10 +1,10 @@
 import { Outlet } from '@tanstack/react-router'
 import { useI18n } from '@/i18n'
-import { Monitor, Bell, Palette, ShieldCheck, UserCog } from 'lucide-react'
-import { Separator } from '@/components/ui/separator'
+import { Palette, ShieldCheck, UserCog } from 'lucide-react'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { TopBarActions } from '@/components/top-bar-actions'
+import { PageHeader } from '@/components/workspace/page-header'
 import { SidebarNav } from './components/sidebar-nav'
 
 export function Settings() {
@@ -26,16 +26,6 @@ export function Settings() {
       href: '/settings/appearance',
       icon: <Palette size={16} />,
     },
-    {
-      title: t('settings.navNotifications'),
-      href: '/settings/notifications',
-      icon: <Bell size={16} />,
-    },
-    {
-      title: t('settings.navDisplay'),
-      href: '/settings/display',
-      icon: <Monitor size={16} />,
-    },
   ]
 
   return (
@@ -44,21 +34,16 @@ export function Settings() {
         <TopBarActions />
       </Header>
 
-      <Main fixed>
-        <div className='space-y-0.5'>
-          <h1 className='text-xl font-bold tracking-tight'>
-            {t('settings.title')}
-          </h1>
-          <p className='text-xs text-muted-foreground'>
-            {t('settings.subtitle')}
-          </p>
-        </div>
-        <Separator className='my-3' />
-        <div className='flex flex-1 flex-col gap-3 overflow-hidden lg:flex-row lg:gap-6'>
-          <aside className='lg:w-52 lg:shrink-0'>
+      <Main fixed className='space-y-4'>
+        <PageHeader
+          title={t('settings.title')}
+          description={t('settings.subtitle')}
+        />
+        <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden lg:flex-row'>
+          <aside className='rounded-lg border border-border bg-card p-2.5 shadow-card lg:w-56 lg:shrink-0 lg:self-start'>
             <SidebarNav items={sidebarNavItems} />
           </aside>
-          <div className='flex min-w-0 flex-1 overflow-y-hidden'>
+          <div className='flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-border bg-card p-5 shadow-card'>
             <Outlet />
           </div>
         </div>

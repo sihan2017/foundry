@@ -37,6 +37,7 @@ type Config struct {
 	Auth      AuthConfig      `koanf:"auth"`
 	Gateway   GatewayConfig   `koanf:"gateway"`
 	DSH       DSHConfig       `koanf:"dsh"`
+	Agent     AgentConfig     `koanf:"agent"`
 }
 
 type ServerConfig struct {
@@ -98,6 +99,16 @@ type GatewayConfig struct {
 	PrincipalHeader string `koanf:"principal_header"`
 }
 
+type AgentConfig struct {
+	Provider    string        `koanf:"provider"` // openai (OpenAI Chat Completions compatible)
+	BaseURL     string        `koanf:"base_url"`
+	APIKey      string        `koanf:"api_key"`
+	Model       string        `koanf:"model"`
+	Temperature float32       `koanf:"temperature"`
+	MaxSteps    int           `koanf:"max_steps"`
+	Timeout     time.Duration `koanf:"timeout"`
+}
+
 func Load(path string) (*Config, error) {
 	k := koanf.New(".")
 
@@ -134,6 +145,9 @@ func Load(path string) (*Config, error) {
 				"revocation.url", "revocation_url",
 				"service.credential", "service_credential",
 				"delivery.timeout", "delivery_timeout",
+				"base.url", "base_url",
+				"api.key", "api_key",
+				"max.steps", "max_steps",
 			)
 			return replacer.Replace(k), val
 		},
@@ -158,13 +172,13 @@ func (c *Config) applyDefaults() {
 		c.Mode = ModeStandalone
 	}
 	if c.Server.Addr == "" {
-		c.Server.Addr = ":8080"
+		c.Server.Addr = ":8888"
 	}
 	if c.Server.Mode == "" {
 		c.Server.Mode = "debug"
 	}
 	if c.Auth.Issuer == "" {
-		c.Auth.Issuer = "http://localhost:8080"
+		c.Auth.Issuer = "http://localhost:8888"
 	}
 	if c.Auth.AccessTokenTTL == 0 {
 		c.Auth.AccessTokenTTL = 15 * time.Minute
@@ -212,7 +226,19 @@ func (c *Config) applyDefaults() {
 		c.Gateway.PrincipalHeader = "X-Auth-Principal"
 	}
 	if c.Web.Title == "" {
-		c.Web.Title = "FDE Admin Platform"
+		c.Web.Title = "Foundry"
+	}
+	if c.Agent.Provider == "" {
+		c.Agent.Provider = "openai"
+	}
+	if c.Agent.Model == "" {
+		c.Agent.Model = "gpt-4o-mini"
+	}
+	if c.Agent.MaxSteps <= 0 {
+		c.Agent.MaxSteps = 10
+	}
+	if c.Agent.Timeout <= 0 {
+		c.Agent.Timeout = 60 * time.Second
 	}
 
 	isDist := c.Mode == ModeDistributed

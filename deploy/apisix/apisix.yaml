@@ -23,7 +23,7 @@ routes:
       # openid-connect:
       #   client_id: "admin-web"
       #   client_secret: ""
-      #   discovery: "http://api:8080/.well-known/openid-configuration"
+      #   discovery: "http://api:8888/.well-known/openid-configuration"
       #   bearer_only: true
       #   set_userinfo_header: true
 
@@ -37,7 +37,7 @@ upstreams:
   - id: fde-api-upstream
     type: roundrobin
     nodes:
-      "api:8080": 1
+      "api:8888": 1
 
   - id: fde-web-upstream
     type: roundrobin

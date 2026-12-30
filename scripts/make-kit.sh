@@ -39,11 +39,11 @@ cat > "$STAGE/server/configs/config.yaml" <<'YAML'
 mode: standalone
 
 server:
-  addr: ":8080"
+  addr: ":8888"
   mode: "debug" # PRODUCTION: set to "release"
   cors_origins:
     - "http://localhost:5173"
-    - "http://localhost:8080"
+    - "http://localhost:8888"
     - "http://localhost:9080"
 
 database:
@@ -81,7 +81,7 @@ web:
   api_base_url: "" # Empty means same-origin
 
 auth:
-  issuer: "http://localhost:8080" # PRODUCTION: your public https origin
+  issuer: "http://localhost:8888" # PRODUCTION: your public https origin
   access_token_ttl: 15m
   refresh_token_ttl: 168h # 7 days
   # PRODUCTION REQUIRED: set a unique random 32-byte secret.

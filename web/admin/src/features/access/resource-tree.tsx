@@ -72,9 +72,14 @@ export function ResourceTree({
                 <Button
                   type='button'
                   size='sm'
-                  variant={isSelected ? 'secondary' : 'ghost'}
+                  variant='ghost'
                   aria-pressed={isSelected}
-                  className='h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 px-2 py-1.5 text-start whitespace-normal'
+                  className={cn(
+                    'h-auto min-h-8 min-w-0 flex-1 justify-start gap-2 rounded-md px-2 py-1.5 text-start whitespace-normal',
+                    isSelected
+                      ? 'bg-sidebar-active font-medium text-sidebar-active-foreground hover:bg-sidebar-active hover:text-sidebar-active-foreground'
+                      : 'text-foreground hover:bg-accent/70'
+                  )}
                   onClick={() => selection.onSelect(item.code)}
                 >
                   {label}

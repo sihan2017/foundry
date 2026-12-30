@@ -14,7 +14,7 @@ export function ContentSection({ title, desc, children }: ContentSectionProps) {
         <p className='text-xs text-muted-foreground'>{desc}</p>
       </div>
       <Separator className='my-2.5 flex-none' />
-      <div className='h-full w-full overflow-y-auto scroll-smooth pe-2 pb-6'>
+      <div className='h-full w-full overflow-y-auto overscroll-contain pe-2 pb-6'>
         <div className='max-w-2xl'>{children}</div>
       </div>
     </div>

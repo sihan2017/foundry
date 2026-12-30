@@ -5,17 +5,11 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiPut, getApiErrorStatus } from '@/lib/api-client'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { menuTitle } from '@/components/layout/menu-title'
 import { QueryState } from '@/components/query-state'
+import { DetailDrawer } from '@/components/workspace/detail-drawer'
 import { EndpointPreview } from './endpoint-preview'
 import { catalogTitle } from './labels'
 import { changeGrants, miscellaneousResource } from './policy-resources'
@@ -175,6 +169,11 @@ export function PolicyEditor({
       />
       {isEditable && (
         <div className='flex flex-wrap items-center justify-end gap-2'>
+          {draft && (
+            <Badge variant='warning' className='me-auto text-xs'>
+              {t('access.reviewChanges')}
+            </Badge>
+          )}
           {invalid && (
             <p className='mr-auto text-sm text-muted-foreground'>
               {t('access.scopeRequired')}{' '}
@@ -208,75 +207,71 @@ export function PolicyEditor({
           </Button>
         </div>
       )}
-      <Dialog
+      <DetailDrawer
         open={!!dialog}
         onOpenChange={(open) => {
           if (!open && !save.isPending) setDialog(null)
         }}
-      >
-        <DialogContent className='max-h-[85svh] overflow-y-auto sm:max-w-2xl'>
-          <DialogHeader>
-            <DialogTitle>
-              {t(
-                dialog === 'preview'
-                  ? 'access.previewDraft'
-                  : 'access.reviewChanges'
-              )}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                dialog === 'preview'
-                  ? 'access.previewDraftHint'
-                  : 'access.diffHint',
-                { name: role.name }
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          {dialog === 'preview' ? (
-            <EndpointPreview
-              catalog={catalog}
-              draft={{ roleID: role.id, policy }}
-            />
-          ) : (
+        className='sm:max-w-2xl'
+        title={t(
+          dialog === 'preview' ? 'access.previewDraft' : 'access.reviewChanges'
+        )}
+        description={t(
+          dialog === 'preview' ? 'access.previewDraftHint' : 'access.diffHint',
+          { name: role.name }
+        )}
+        footer={
+          dialog === 'diff' ? (
             <>
-              <PolicyDiff saved={saved} next={policy} title={title} />
-              {canReadBindings && (
-                <QueryState
-                  isLoading={bindings.isLoading}
-                  error={bindings.error}
-                  onRetry={() => void bindings.refetch()}
-                >
-                  <p className='text-sm text-muted-foreground'>
-                    {t('access.bindingImpact', {
-                      count: bindings.data?.total ?? 0,
-                    })}
-                  </p>
-                </QueryState>
-              )}
-              {conflict && (
-                <p className='text-sm text-destructive'>
-                  {t('access.policyConflict')}
-                </p>
-              )}
-              <DialogFooter>
-                <Button
-                  variant='outline'
-                  disabled={save.isPending}
-                  onClick={() => setDialog(null)}
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  disabled={save.isPending || conflict}
-                  onClick={() => save.mutate()}
-                >
-                  {t('common.save')}
-                </Button>
-              </DialogFooter>
+              <Button
+                type='button'
+                variant='outline'
+                disabled={save.isPending}
+                onClick={() => setDialog(null)}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type='button'
+                loading={save.isPending}
+                disabled={conflict}
+                onClick={() => save.mutate()}
+              >
+                {t('common.save')}
+              </Button>
             </>
-          )}
-        </DialogContent>
-      </Dialog>
+          ) : undefined
+        }
+      >
+        {dialog === 'preview' ? (
+          <EndpointPreview
+            catalog={catalog}
+            draft={{ roleID: role.id, policy }}
+          />
+        ) : (
+          <div className='space-y-3'>
+            <PolicyDiff saved={saved} next={policy} title={title} />
+            {canReadBindings && (
+              <QueryState
+                isLoading={bindings.isLoading}
+                error={bindings.error}
+                onRetry={() => void bindings.refetch()}
+              >
+                <p className='text-sm text-muted-foreground tabular-nums'>
+                  {t('access.bindingImpact', {
+                    count: bindings.data?.total ?? 0,
+                  })}
+                </p>
+              </QueryState>
+            )}
+            {conflict && (
+              <p className='text-sm text-destructive'>
+                {t('access.policyConflict')}
+              </p>
+            )}
+          </div>
+        )}
+      </DetailDrawer>
     </div>
   )
 }

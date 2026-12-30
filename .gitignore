@@ -30,3 +30,4 @@ dump.rdb
 .idea/
 .vscode/
 *.swp
+.tmp/

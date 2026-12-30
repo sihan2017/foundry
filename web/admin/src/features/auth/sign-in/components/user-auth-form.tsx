@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
 import { useI18n } from '@/i18n'
-import { KeyRound, Loader2, LogIn } from 'lucide-react'
+import { KeyRound, LogIn } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiGet, apiPost } from '@/lib/api-client'
@@ -44,9 +44,15 @@ export function UserAuthForm({
   const { auth } = useAuthStore()
 
   useEffect(() => {
+    let cancelled = false
     apiGet<SSOProvider[]>('/api/v1/auth/sso/providers')
-      .then((list) => setSsoProviders(list ?? []))
+      .then((list) => {
+        if (!cancelled) setSsoProviders(list ?? [])
+      })
       .catch(() => {})
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const formSchema = z.object({
@@ -146,21 +152,34 @@ export function UserAuthForm({
             </FormItem>
           )}
         />
-        <Button className='mt-2' disabled={isLoading}>
-          {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
+        <Button type='submit' className='mt-2' loading={isLoading}>
+          {!isLoading && <LogIn />}
           {t('auth.signInBtn')}
         </Button>
 
-        {ssoProviders.map((provider) => (
-          <Button key={provider.code} variant='outline' asChild>
-            <a
-              href={`${getAppConfig().apiBaseUrl || ''}/api/v1/auth/sso/${provider.code}/login`}
-            >
-              <KeyRound />
-              {provider.name ?? provider.code}
-            </a>
-          </Button>
-        ))}
+        {ssoProviders.length > 0 && (
+          <>
+            <div className='relative my-1.5 flex items-center'>
+              <span className='w-full border-t border-border' />
+              <span className='bg-card px-2.5 text-xs whitespace-nowrap text-muted-foreground'>
+                {t('auth.ssoDivider')}
+              </span>
+              <span className='w-full border-t border-border' />
+            </div>
+            <div className='grid gap-2'>
+              {ssoProviders.map((provider) => (
+                <Button key={provider.code} variant='outline' asChild>
+                  <a
+                    href={`${getAppConfig().apiBaseUrl || ''}/api/v1/auth/sso/${provider.code}/login`}
+                  >
+                    <KeyRound />
+                    {provider.name ?? provider.code}
+                  </a>
+                </Button>
+              ))}
+            </div>
+          </>
+        )}
       </form>
     </Form>
   )

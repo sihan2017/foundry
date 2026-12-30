@@ -34,19 +34,19 @@ export function ProfileDropdown() {
         <DropdownMenuTrigger asChild>
           <Button
             variant='ghost'
-            className='relative size-8 rounded-full enterprise:h-9 enterprise:w-auto enterprise:gap-2 enterprise:rounded-md enterprise:px-1 enterprise:has-[>svg]:px-1 enterprise:@xl/content:px-2 enterprise:@xl/content:has-[>svg]:px-2'
+            className='relative h-8 w-auto gap-2 rounded-md px-1.5 @xl/content:px-2'
             aria-label={t('auth.accountMenu', { name: displayName })}
           >
-            <Avatar className='size-8 enterprise:size-7' aria-hidden='true'>
+            <Avatar className='size-7' aria-hidden='true'>
               <AvatarImage src={avatarSrc} alt='' />
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
-            <span className='hidden max-w-28 truncate text-sm font-medium enterprise:@xl/content:inline'>
+            <span className='hidden max-w-28 truncate text-sm font-medium @xl/content:inline'>
               {displayName}
             </span>
             <ChevronDown
               aria-hidden='true'
-              className='hidden size-3.5 text-muted-foreground enterprise:@xl/content:block'
+              className='hidden size-3.5 text-muted-foreground @xl/content:block'
             />
           </Button>
         </DropdownMenuTrigger>

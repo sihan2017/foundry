@@ -67,9 +67,6 @@ func main() {
 		}
 		slog.Info("seed completed successfully")
 	case "seed-scale":
-		if err := seed(ctx, app); err != nil {
-			fatal(err)
-		}
 		if err := seedScale(ctx, app); err != nil {
 			fatal(err)
 		}
@@ -96,7 +93,6 @@ func main() {
 }
 
 func seed(ctx context.Context, app *bootstrap.App) error {
-	// 1. Seed default root organization
 	orgs, err := app.Orgs.Orgs.ListOrgs(ctx, "default")
 	if err != nil {
 		return err
@@ -111,14 +107,17 @@ func seed(ctx context.Context, app *bootstrap.App) error {
 		}
 		rootOrgID = root.ID
 		_, _ = app.Orgs.Orgs.CreateOrg(ctx, orgapp.CreateOrgInput{
-			TenantID: "default", ParentID: &root.ID, Code: "FDE", Name: "前线工程交付组", SortOrder: 10,
+			TenantID: "default", ParentID: &root.ID, Code: "FDE", Name: "平台工程交付组", SortOrder: 10,
 		})
 		_, _ = app.Orgs.Orgs.CreatePosition(ctx, "default", "SYS_ADMIN", "平台管理员", "负责平台配置与授权管理")
 	} else {
 		rootOrgID = orgs[0].ID
 	}
+	return seedCoreAccountsAndSync(ctx, app, rootOrgID, rootOrgID)
+}
 
-	// 2. Seed super_admin user (admin / Admin@123456)
+func seedCoreAccountsAndSync(ctx context.Context, app *bootstrap.App, adminOrgID, demoOrgID string) error {
+	// 1. Seed super_admin user (admin / Admin@123456)
 	adminUser, err := app.Orgs.Users.FindByUsername(ctx, "default", "admin")
 	if err != nil {
 		return err
@@ -127,10 +126,10 @@ func seed(ctx context.Context, app *bootstrap.App) error {
 		adminUser, err = app.Orgs.Users.CreateUser(ctx, orgapp.CreateUserInput{
 			TenantID:     "default",
 			Username:     "admin",
-			DisplayName:  "系统超级管理员",
-			Email:        "admin@fde.local",
+			DisplayName:  "周明远",
+			Email:        "admin@huachen-group.cn",
 			Password:     "Admin@123456",
-			PrimaryOrgID: &rootOrgID,
+			PrimaryOrgID: &adminOrgID,
 		})
 		if err != nil {
 			return err
@@ -140,7 +139,7 @@ func seed(ctx context.Context, app *bootstrap.App) error {
 		return err
 	}
 
-	// 3. Seed demo regular user (demo / Demo@123456)
+	// 2. Seed demo regular user (demo / Demo@123456)
 	demoUser, err := app.Orgs.Users.FindByUsername(ctx, "default", "demo")
 	if err != nil {
 		return err
@@ -149,10 +148,10 @@ func seed(ctx context.Context, app *bootstrap.App) error {
 		demoUser, err = app.Orgs.Users.CreateUser(ctx, orgapp.CreateUserInput{
 			TenantID:     "default",
 			Username:     "demo",
-			DisplayName:  "普通测试用户",
-			Email:        "demo@fde.local",
+			DisplayName:  "林静姝",
+			Email:        "demo@huachen-group.cn",
 			Password:     "Demo@123456",
-			PrimaryOrgID: &rootOrgID,
+			PrimaryOrgID: &demoOrgID,
 		})
 		if err != nil {
 			return err
@@ -160,7 +159,7 @@ func seed(ctx context.Context, app *bootstrap.App) error {
 		_ = app.Authz.Service.EnsureSubjectHasRoleCode(ctx, "default", principal.KindUser, demoUser.ID, authzdomain.RoleUser)
 	}
 
-	// 4. Seed demo OrgSync HTTP configuration pointing to built-in mock-upstream
+	// 3. Seed demo OrgSync HTTP configuration pointing to built-in mock-upstream
 	syncCfgs, err := app.OrgSync.Service.ListConfigs(ctx, "default")
 	if err == nil && len(syncCfgs) == 0 {
 		if err := app.OrgSync.Service.SaveConfig(ctx, &orgsyncdomain.SyncConfig{

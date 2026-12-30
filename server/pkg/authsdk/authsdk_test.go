@@ -29,7 +29,7 @@ func TestVerifier_VerifyTokenWithDelegationAndConstraints(t *testing.T) {
 	claims := Claims{
 		Claims: jwt.Claims{
 			ID:        "jti-1",
-			Issuer:    "http://localhost:8080",
+			Issuer:    "http://localhost:8888",
 			Subject:   "agent-helper",
 			Audience:  jwt.Audience{"admin-web"},
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -53,7 +53,7 @@ func TestVerifier_VerifyTokenWithDelegationAndConstraints(t *testing.T) {
 	}
 
 	v := NewVerifier(VerifierConfig{
-		Issuer: "http://localhost:8080",
+		Issuer: "http://localhost:8888",
 		LocalKeyFn: func(_ context.Context, _ string) (*rsa.PublicKey, error) {
 			return &priv.PublicKey, nil
 		},

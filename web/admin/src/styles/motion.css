@@ -1,0 +1,134 @@
+/* Enterprise Crisp — Single Source of Truth Motion & Interaction Tokens (see /DESIGN.md §7) */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --duration-press: 120ms;
+  --duration-fast: 160ms;
+  --duration-base: 220ms;
+  --duration-panel: 280ms;
+  --duration-row-flash: 900ms;
+}
+
+@layer base {
+  [aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+/* Compositor-only 2px indeterminate progress bar for in-place refetching & AI tool calls */
+@keyframes foundry-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(35%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(135%) scaleX(0.35);
+  }
+}
+
+/* In-place data arrival fade (opacity only, zero vertical shift) */
+@keyframes foundry-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Subtle row highlight confirmation after inline mutation or approval */
+@keyframes foundry-row-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.motion-indeterminate-track {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.motion-indeterminate-bar {
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  transform-origin: left center;
+  background-color: var(--primary);
+  animation: foundry-indeterminate 1.2s var(--ease-in-out) infinite;
+}
+
+.motion-fade-in {
+  animation: foundry-fade-in 180ms var(--ease-out);
+}
+
+.motion-row-flash,
+[data-flash='true'] {
+  animation: foundry-row-flash var(--duration-row-flash) var(--ease-out);
+}
+
+/* Pointer-gated subtle card affordance without shifting pointer targets */
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive {
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+
+  .card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-float);
+  }
+}
+
+/* Global reduced-motion convergence: strip movement/scale/loops, keep legible opacity/color cues */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  [data-slot='button']:active:enabled {
+    transform: none !important;
+  }
+
+  .CollapsibleContent[data-state='open'],
+  .CollapsibleContent[data-state='closed'] {
+    animation-duration: 1ms !important;
+  }
+
+  [data-slot='sheet-content'],
+  [data-slot='dialog-content'],
+  [data-slot='popover-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='select-content'],
+  [data-slot='tooltip-content'] {
+    animation-duration: 120ms !important;
+    animation-name: foundry-fade-in !important;
+  }
+
+  .motion-indeterminate-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.65;
+  }
+
+  .motion-row-flash,
+  [data-flash='true'] {
+    animation-duration: 300ms;
+  }
+
+  [data-slot='skeleton'] {
+    animation: none;
+  }
+}

@@ -15,6 +15,7 @@ import {
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiDelete, apiGet, apiPost } from '@/lib/api-client'
+import { formatDateTime } from '@/lib/format-date'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,7 +35,9 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { QueryState } from '@/components/query-state'
+import { StatusBadge } from '@/components/status-badge'
 import { TopBarActions } from '@/components/top-bar-actions'
+import { PageHeader } from '@/components/workspace/page-header'
 import { SyncConfigEditor } from '@/features/orgsync/config-editor'
 import type { SyncConfig } from '@/features/orgsync/config-form'
 
@@ -72,7 +75,7 @@ interface SyncRun {
 }
 
 function OrgSyncPage() {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const { hasPermission: can } = useAuthStore((state) => state.auth)
   const canManage = can('ui:orgsync:manage')
   const canRun = can('ui:orgsync:run')
@@ -90,6 +93,7 @@ function OrgSyncPage() {
   const {
     data: configs = [],
     isLoading: configsLoading,
+    isFetching: configsFetching,
     error: configsError,
     refetch: refetchConfigs,
   } = useQuery({
@@ -100,6 +104,7 @@ function OrgSyncPage() {
   const {
     data: runs = [],
     isLoading: runsLoading,
+    isFetching: runsFetching,
     error: runsError,
     refetch: refetchRuns,
   } = useQuery({
@@ -157,15 +162,11 @@ function OrgSyncPage() {
         <TopBarActions />
       </Header>
 
-      <Main className='space-y-3'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
-            {t('orgsync.title')}
-          </h1>
-          <p className='text-sm text-muted-foreground'>
-            {t('orgsync.subtitle')}
-          </p>
-        </div>
+      <Main className='space-y-4'>
+        <PageHeader
+          title={t('orgsync.title')}
+          description={t('orgsync.subtitle')}
+        />
 
         <Card>
           <CardHeader className='flex flex-wrap items-center justify-between gap-2'>
@@ -182,94 +183,118 @@ function OrgSyncPage() {
           <CardContent className='space-y-3'>
             <QueryState
               isLoading={configsLoading}
+              isFetching={configsFetching}
               error={configsError}
               isEmpty={configs.length === 0}
               emptyText={t('orgsync.emptyConfigs')}
-              onRetry={() => refetchConfigs()}
+              emptyAction={
+                canManage && can('api:orgsync.config.create') ? (
+                  <Button
+                    type='button'
+                    size='sm'
+                    onClick={() => setEditor({})}
+                  >
+                    <Plus className='size-3.5' />
+                    {t('orgsync.addConfig')}
+                  </Button>
+                ) : undefined
+              }
+              onRetry={() => void refetchConfigs()}
             >
-              {configs.map((cfg) => (
-                <div
-                  key={cfg.id}
-                  className='flex flex-wrap items-center justify-between gap-2 rounded border p-3 text-sm'
-                >
-                  <div>
-                    <div className='flex items-center gap-2 font-medium'>
-                      {cfg.name}
-                      <Badge variant='secondary'>{cfg.default_role}</Badge>
-                      <Badge variant='outline'>
-                        {cfg.http_config?.auth_type || 'none'}
-                      </Badge>
-                      <Badge variant='outline'>
-                        {Math.round(cfg.safety_threshold * 100)}%
-                      </Badge>
+              {configs.map((cfg) => {
+                const isPreviewingThis =
+                  previewMut.isPending && previewMut.variables?.id === cfg.id
+                const isRunningThis =
+                  runMut.isPending && runMut.variables?.id === cfg.id
+                return (
+                  <div
+                    key={cfg.id}
+                    className='flex flex-wrap items-center justify-between gap-2 rounded border border-border p-3 text-sm'
+                  >
+                    <div className='min-w-0 flex-1'>
+                      <div className='flex flex-wrap items-center gap-2 font-medium'>
+                        <span className='truncate'>{cfg.name}</span>
+                        <Badge variant='secondary'>{cfg.default_role}</Badge>
+                        <Badge variant='outline'>
+                          {cfg.http_config?.auth_type || 'none'}
+                        </Badge>
+                        <Badge variant='outline' className='tabular-nums'>
+                          {Math.round(cfg.safety_threshold * 100)}%
+                        </Badge>
+                      </div>
+                      <div className='truncate font-mono text-xs text-muted-foreground'>
+                        {cfg.http_config?.endpoint}
+                      </div>
                     </div>
-                    <div className='font-mono text-xs text-muted-foreground'>
-                      {cfg.http_config?.endpoint}
+                    <div className='flex shrink-0 flex-wrap items-center gap-1.5'>
+                      {canRun &&
+                        can('api:orgsync.run.preview') &&
+                        cfg.source_type === 'http' && (
+                          <Button
+                            size='sm'
+                            variant='outline'
+                            loading={isPreviewingThis}
+                            disabled={previewMut.isPending && !isPreviewingThis}
+                            onClick={() => previewMut.mutate(cfg)}
+                          >
+                            {!isPreviewingThis ? <Eye /> : null}
+                            {t('catalog.samplePreview')}
+                          </Button>
+                        )}
+                      {canRun &&
+                        can('api:orgsync.run.enqueue') &&
+                        cfg.source_type === 'http' && (
+                          <Button
+                            size='sm'
+                            loading={isRunningThis}
+                            disabled={
+                              !cfg.enabled ||
+                              (runMut.isPending && !isRunningThis)
+                            }
+                            onClick={() => setSyncTarget(cfg)}
+                          >
+                            {!isRunningThis ? <Play /> : null}
+                            {t('catalog.runSync')}
+                          </Button>
+                        )}
+                      {canManage &&
+                        (can('api:orgsync.config.update') ||
+                          can('api:orgsync.config.delete')) && (
+                          <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                size='icon'
+                                variant='ghost'
+                                aria-label={t('catalog.moreActions')}
+                              >
+                                <Ellipsis />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align='end'>
+                              {can('api:orgsync.config.update') && (
+                                <DropdownMenuItem
+                                  onSelect={() => setEditor({ config: cfg })}
+                                >
+                                  <Pencil />
+                                  {t('common.edit')}
+                                </DropdownMenuItem>
+                              )}
+                              {can('api:orgsync.config.delete') && (
+                                <DropdownMenuItem
+                                  variant='destructive'
+                                  onSelect={() => setDeleteTarget(cfg)}
+                                >
+                                  <Trash2 />
+                                  {t('common.delete')}
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
                     </div>
                   </div>
-                  <div className='flex flex-wrap items-center gap-1.5'>
-                    {canRun &&
-                      can('api:orgsync.run.preview') &&
-                      cfg.source_type === 'http' && (
-                        <Button
-                          size='sm'
-                          variant='outline'
-                          disabled={previewMut.isPending}
-                          onClick={() => previewMut.mutate(cfg)}
-                        >
-                          <Eye />
-                          {t('catalog.samplePreview')}
-                        </Button>
-                      )}
-                    {canRun &&
-                      can('api:orgsync.run.enqueue') &&
-                      cfg.source_type === 'http' && (
-                        <Button
-                          size='sm'
-                          disabled={!cfg.enabled || runMut.isPending}
-                          onClick={() => setSyncTarget(cfg)}
-                        >
-                          <Play />
-                          {t('catalog.runSync')}
-                        </Button>
-                      )}
-                    {canManage &&
-                      (can('api:orgsync.config.update') ||
-                        can('api:orgsync.config.delete')) && (
-                        <DropdownMenu modal={false}>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              size='icon'
-                              variant='ghost'
-                              aria-label={t('catalog.moreActions')}
-                            >
-                              <Ellipsis />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align='end'>
-                            {can('api:orgsync.config.update') && (
-                              <DropdownMenuItem
-                                onSelect={() => setEditor({ config: cfg })}
-                              >
-                                <Pencil />
-                                {t('common.edit')}
-                              </DropdownMenuItem>
-                            )}
-                            {can('api:orgsync.config.delete') && (
-                              <DropdownMenuItem
-                                variant='destructive'
-                                onSelect={() => setDeleteTarget(cfg)}
-                              >
-                                <Trash2 />
-                                {t('common.delete')}
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </QueryState>
           </CardContent>
         </Card>
@@ -316,9 +341,12 @@ function OrgSyncPage() {
               ].map(({ key, items }) => (
                 <div key={key} className='space-y-2 rounded-md border p-3'>
                   <h3 className='text-sm font-medium'>
-                    {t(key)} <Badge variant='secondary'>{items.length}</Badge>
+                    {t(key)}{' '}
+                    <Badge variant='secondary' className='tabular-nums'>
+                      {items.length}
+                    </Badge>
                   </h3>
-                  <div className='max-h-52 space-y-1 overflow-y-auto text-sm text-muted-foreground'>
+                  <div className='max-h-52 space-y-1 overflow-y-auto overscroll-contain text-sm text-muted-foreground'>
                     {items.length
                       ? items.map((item, index) => (
                           <div key={`${item.code}-${index}`}>
@@ -335,45 +363,47 @@ function OrgSyncPage() {
 
         {canReadRuns && (
           <Card>
-            <CardHeader>
+            <CardHeader className='flex flex-row items-center justify-between gap-2'>
               <CardTitle className='text-base'>
                 {t('orgsync.runsTitle')}
               </CardTitle>
+              <Button
+                type='button'
+                size='icon'
+                variant='ghost'
+                className='size-8'
+                aria-label={t('common.refresh')}
+                loading={runsFetching}
+                onClick={() => void refetchRuns()}
+              >
+                {!runsFetching ? <RefreshCw className='size-3.5' /> : null}
+              </Button>
             </CardHeader>
             <CardContent className='space-y-2 text-sm'>
               <QueryState
                 isLoading={runsLoading}
+                isFetching={runsFetching}
                 error={runsError}
                 isEmpty={runs.length === 0}
                 emptyText={t('orgsync.emptyRuns')}
-                onRetry={() => refetchRuns()}
+                onRetry={() => void refetchRuns()}
               >
                 {runs.map((r) => (
                   <div
                     key={r.id}
-                    className='flex items-center justify-between rounded border p-3'
+                    className='flex items-center justify-between gap-2 rounded border border-border p-3'
                   >
-                    <div>
-                      <div className='flex items-center gap-2 font-medium'>
-                        <Badge
-                          variant={
-                            r.status === 'completed'
-                              ? 'default'
-                              : r.status === 'pending_approval'
-                                ? 'secondary'
-                                : 'destructive'
-                          }
-                        >
-                          {t(`common.statusValues.${r.status}`)}
-                        </Badge>
+                    <div className='min-w-0 flex-1'>
+                      <div className='flex flex-wrap items-center gap-2 font-medium'>
+                        <StatusBadge status={r.status} />
                         {r.dry_run && (
                           <Badge variant='outline'>{t('catalog.dryRun')}</Badge>
                         )}
-                        <span className='font-mono text-xs text-muted-foreground'>
-                          {new Date(r.started_at).toLocaleString(locale)}
+                        <span className='font-mono text-xs text-muted-foreground tabular-nums'>
+                          {formatDateTime(r.started_at)}
                         </span>
                       </div>
-                      <div className='mt-1 text-xs text-muted-foreground'>
+                      <div className='mt-1 text-xs text-muted-foreground tabular-nums'>
                         {configs.find((config) => config.id === r.config_id)
                           ?.name ?? t('catalog.deletedConfig')}{' '}
                         · {t('catalog.samplePeople')}: +
@@ -386,7 +416,11 @@ function OrgSyncPage() {
                     {r.status === 'pending_approval' &&
                       canRun &&
                       can('api:orgsync.run.approve') && (
-                        <Button size='sm' onClick={() => setApproveTarget(r)}>
+                        <Button
+                          size='sm'
+                          className='shrink-0'
+                          onClick={() => setApproveTarget(r)}
+                        >
                           <Check className='mr-1 h-3.5 w-3.5' />{' '}
                           {t('orgsync.approveBtn')}
                         </Button>

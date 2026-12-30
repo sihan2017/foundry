@@ -30,12 +30,12 @@ make build-standalone
 
 服务启动时也会自动执行未应用的迁移。连接参数改动只需编辑 `.env`，无需改 `config.yaml`。
 
-访问 `http://localhost:8080`，使用 `admin` / `Admin@123456` 登录。
+访问 `http://localhost:8888`，使用 `admin` / `Admin@123456` 登录。
 
 ### 前后端开发模式
 ```bash
-make dev-server   # 后端 :8080
-make dev-web      # Vite :5173（已配置代理到 :8080）
+make dev-server   # 后端 :8888
+make dev-web      # Vite :5173（已配置代理到 :8888）
 ```
 
 ### Distributed 模式（PostgreSQL + Redis + APISIX + Nginx）

@@ -30,6 +30,7 @@ import { PermissionMultiSelect } from '@/components/pickers/permission-select'
 import { UserSelect } from '@/components/pickers/user-select'
 import { QueryState } from '@/components/query-state'
 import { TopBarActions } from '@/components/top-bar-actions'
+import { PageHeader } from '@/components/workspace/page-header'
 import { EndpointPreview } from '@/features/access/endpoint-preview'
 import { catalogQuery } from '@/features/access/queries'
 
@@ -108,21 +109,32 @@ function SimulatorPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const [principalError, setPrincipalError] = useState('')
+
+  const handleRunSim = () => {
+    const subjectId =
+      simForm.kind === 'user'
+        ? simForm.id.trim()
+        : simForm.customSubjectId.trim()
+    if (!subjectId) {
+      setPrincipalError(t('common.required'))
+      return
+    }
+    setPrincipalError('')
+    simMut.mutate()
+  }
+
   return (
     <>
       <Header fixed>
         <TopBarActions />
       </Header>
 
-      <Main className='space-y-3'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
-            {t('access.preview')}
-          </h1>
-          <p className='text-sm text-muted-foreground'>
-            {t('access.previewHint')}
-          </p>
-        </div>
+      <Main className='space-y-4'>
+        <PageHeader
+          title={t('access.preview')}
+          description={t('access.previewHint')}
+        />
 
         <Card>
           <CardContent>
@@ -136,10 +148,10 @@ function SimulatorPage() {
           </CardContent>
         </Card>
 
-        <div className='max-w-4xl'>
+        <div>
           {catalog.data && (
             <details>
-              <summary className='cursor-pointer p-2 text-sm font-medium'>
+              <summary className='cursor-pointer rounded-md p-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden'>
                 {t('catalog.advancedCheck')}
               </summary>
               <Card>
@@ -151,16 +163,24 @@ function SimulatorPage() {
                   <CardDescription>{t('simulator.subtitle')}</CardDescription>
                 </CardHeader>
                 <CardContent className='space-y-3'>
-                  <div className='grid grid-cols-2 gap-3'>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      handleRunSim()
+                    }}
+                    className='space-y-3'
+                  >
+                  <div className='grid gap-3 sm:grid-cols-2'>
                     <div className='grid gap-1'>
                       <Label className='text-xs'>
                         {t('simulator.principalKind')}
                       </Label>
                       <Select
                         value={simForm.kind}
-                        onValueChange={(v) =>
+                        onValueChange={(v) => {
+                          setPrincipalError('')
                           setSimForm({ ...simForm, kind: v })
-                        }
+                        }}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -182,25 +202,33 @@ function SimulatorPage() {
                       {simForm.kind === 'user' ? (
                         <UserSelect
                           value={simForm.id || null}
-                          onChange={(id) =>
+                          onChange={(id) => {
+                            setPrincipalError('')
                             setSimForm({ ...simForm, id: id || '' })
-                          }
+                          }}
                         />
                       ) : (
                         <Input
+                          aria-invalid={Boolean(principalError) || undefined}
                           value={simForm.customSubjectId}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            setPrincipalError('')
                             setSimForm({
                               ...simForm,
                               customSubjectId: e.target.value,
                             })
-                          }
+                          }}
                         />
                       )}
+                      {principalError ? (
+                        <p className='text-xs text-destructive'>
+                          {principalError}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
-                  <div className='grid grid-cols-2 gap-3'>
+                  <div className='grid gap-3 sm:grid-cols-2'>
                     <div className='grid gap-1'>
                       <Label className='text-xs'>
                         {t('simulator.actorUser')}
@@ -234,7 +262,7 @@ function SimulatorPage() {
                     </div>
                   </div>
 
-                  <div className='grid grid-cols-2 gap-3'>
+                  <div className='grid gap-3 sm:grid-cols-2'>
                     <div className='grid gap-1'>
                       <Label className='text-xs'>
                         {t('simulator.scopeCeiling')}
@@ -263,7 +291,7 @@ function SimulatorPage() {
                     </div>
                   </div>
 
-                  <div className='grid grid-cols-2 gap-3'>
+                  <div className='grid gap-3 sm:grid-cols-2'>
                     <div className='grid gap-1'>
                       <Label className='text-xs'>
                         {t('simulator.resourceType')}
@@ -299,7 +327,7 @@ function SimulatorPage() {
                     </div>
                   </div>
 
-                  <div className='grid grid-cols-2 gap-3'>
+                  <div className='grid gap-3 sm:grid-cols-2'>
                     <div className='grid gap-1'>
                       <Label className='text-xs'>
                         {t('simulator.resourceId')}
@@ -326,19 +354,28 @@ function SimulatorPage() {
                   </div>
 
                   <Button
+                    type='submit'
                     className='w-full'
-                    onClick={() => simMut.mutate()}
-                    disabled={simMut.isPending}
+                    loading={simMut.isPending}
                   >
                     {t('simulator.runSim')}
                   </Button>
+                  </form>
+
+                  {simMut.error ? (
+                    <QueryState
+                      error={simMut.error}
+                      isFetching={simMut.isPending}
+                      onRetry={handleRunSim}
+                    />
+                  ) : null}
 
                   {simMut.data && (
                     <div className='space-y-2 rounded-md border bg-muted/30 p-3 text-sm'>
                       <div className='flex items-center justify-between'>
                         <div className='flex items-center gap-2 font-semibold'>
                           {simMut.data.decision.allowed ? (
-                            <CheckCircle2 className='h-5 w-5 text-emerald-600' />
+                            <CheckCircle2 className='h-5 w-5 text-success' />
                           ) : (
                             <XCircle className='h-5 w-5 text-destructive' />
                           )}
@@ -365,7 +402,7 @@ function SimulatorPage() {
                             <span
                               className={
                                 st.passed
-                                  ? 'text-emerald-600'
+                                  ? 'text-success'
                                   : 'text-destructive'
                               }
                             >

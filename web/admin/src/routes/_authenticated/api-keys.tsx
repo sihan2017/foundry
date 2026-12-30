@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { useI18n } from '@/i18n'
-import { Copy, Key, Plus, Trash2 } from 'lucide-react'
+import { Copy, Key, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiDelete, apiGet, apiPost } from '@/lib/api-client'
@@ -18,13 +18,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { PermissionMultiSelect } from '@/components/pickers/permission-select'
 import { QueryState } from '@/components/query-state'
+import { StatusBadge } from '@/components/status-badge'
 import { TopBarActions } from '@/components/top-bar-actions'
+import { PageHeader } from '@/components/workspace/page-header'
 import { CredentialCurlExample } from '@/features/credentials/credential-curl-example'
 import { DelegatedCredentials } from '@/features/credentials/delegated-credentials'
 
@@ -68,6 +71,7 @@ function APIKeysPage() {
   const {
     data: keys = [],
     isLoading: keysLoading,
+    isFetching: keysFetching,
     error: keysError,
     refetch: refetchKeys,
   } = useQuery({
@@ -123,15 +127,11 @@ function APIKeysPage() {
         <TopBarActions />
       </Header>
 
-      <Main className='space-y-3'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
-            {t('catalog.credentialsTitle')}
-          </h1>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog.credentialsHint')}
-          </p>
-        </div>
+      <Main className='space-y-4'>
+        <PageHeader
+          title={t('catalog.credentialsTitle')}
+          description={t('catalog.credentialsHint')}
+        />
 
         <Tabs defaultValue={canList ? 'keys' : 'delegated'}>
           <TabsList>
@@ -149,26 +149,46 @@ function APIKeysPage() {
           {canList && (
             <TabsContent value='keys' className='space-y-3'>
               {createdSecret && (
-                <Card className='border-emerald-500 bg-emerald-500/5'>
-                  <CardContent className='flex items-center justify-between gap-2 pt-4 text-sm'>
-                    <div>
+                <Card className='border-success/40 bg-success/5'>
+                  <CardContent className='flex items-start justify-between gap-2 pt-4 text-sm'>
+                    <div className='min-w-0 flex-1'>
                       <div className='font-semibold'>
                         {t('apiKeys.secretBanner')}
                       </div>
-                      <code className='mt-1 block rounded bg-background p-2 font-mono text-xs'>
+                      <code className='mt-1 block rounded bg-background p-2 font-mono text-xs break-all select-all'>
                         {createdSecret}
                       </code>
                     </div>
-                    <Button
-                      size='sm'
-                      variant='outline'
-                      onClick={() => {
-                        navigator.clipboard.writeText(createdSecret)
-                        toast.success(t('common.copied'))
-                      }}
-                    >
-                      <Copy className='h-3.5 w-3.5' />
-                    </Button>
+                    <div className='flex shrink-0 items-center gap-1'>
+                      <Button
+                        type='button'
+                        size='icon'
+                        variant='outline'
+                        className='size-8'
+                        aria-label={t('common.copy')}
+                        title={t('common.copy')}
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(createdSecret)
+                            toast.success(t('common.copied'))
+                          } catch {
+                            toast.error(t('common.copyFailed'))
+                          }
+                        }}
+                      >
+                        <Copy className='h-3.5 w-3.5' />
+                      </Button>
+                      <Button
+                        type='button'
+                        size='icon'
+                        variant='ghost'
+                        className='size-8'
+                        aria-label={t('common.close')}
+                        onClick={() => setCreatedSecret('')}
+                      >
+                        <X className='h-3.5 w-3.5' />
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               )}
@@ -179,27 +199,46 @@ function APIKeysPage() {
                 }
               >
                 <Card className='lg:col-span-2'>
-                  <CardHeader>
+                  <CardHeader className='flex flex-row items-center justify-between gap-2'>
                     <CardTitle className='flex items-center gap-2 text-base'>
                       <Key className='h-4 w-4' /> {t('apiKeys.listTitle')}
                     </CardTitle>
+                    <Button
+                      type='button'
+                      size='icon'
+                      variant='ghost'
+                      className='size-8'
+                      aria-label={t('common.refresh')}
+                      loading={keysFetching}
+                      onClick={() => void refetchKeys()}
+                    >
+                      {!keysFetching ? <RefreshCw className='size-3.5' /> : null}
+                    </Button>
                   </CardHeader>
                   <CardContent className='space-y-2'>
                     <QueryState
                       isLoading={keysLoading}
+                      isFetching={keysFetching}
                       error={keysError}
                       isEmpty={keys.length === 0}
                       emptyText={t('apiKeys.empty')}
-                      onRetry={() => refetchKeys()}
+                      onRetry={() => void refetchKeys()}
+                      skeleton={
+                        <div className='space-y-2'>
+                          <Skeleton className='h-14 w-full' />
+                          <Skeleton className='h-14 w-full' />
+                          <Skeleton className='h-14 w-full' />
+                        </div>
+                      }
                     >
                       {keys.map((k) => (
                         <div
                           key={k.id}
-                          className='flex items-center justify-between rounded border p-3 text-sm'
+                          className='flex items-center justify-between gap-2 rounded border border-border p-3 text-sm'
                         >
-                          <div>
-                            <div className='flex items-center gap-2 font-medium'>
-                              {k.name}
+                          <div className='min-w-0 flex-1'>
+                            <div className='flex flex-wrap items-center gap-2 font-medium'>
+                              <span className='truncate'>{k.name}</span>
                               <Badge variant='outline'>
                                 {t(
                                   k.kind === 'service'
@@ -207,25 +246,18 @@ function APIKeysPage() {
                                     : 'catalog.keyKind'
                                 )}
                               </Badge>
-                              <Badge
-                                variant={
-                                  k.status === 'active'
-                                    ? 'default'
-                                    : 'destructive'
-                                }
-                              >
-                                {t(`common.statusValues.${k.status}`)}
-                              </Badge>
+                              <StatusBadge status={k.status} />
                             </div>
-                            <div className='font-mono text-xs text-muted-foreground'>
+                            <div className='truncate font-mono text-xs text-muted-foreground'>
                               {k.key_prefix}... · scopes:{' '}
                               {(k.scopes || []).join(', ') || '*'}
                             </div>
                           </div>
                           {k.status === 'active' && canRevoke && (
                             <Button
-                              size='sm'
+                              size='icon'
                               variant='ghost'
+                              className='size-8 shrink-0'
                               aria-label={t('apiKeys.revoke')}
                               onClick={() => setRevokeTarget(k)}
                             >
@@ -245,83 +277,103 @@ function APIKeysPage() {
                         {t('apiKeys.createTitle')}
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className='space-y-3'>
-                      <div className='grid gap-1'>
-                        <Label className='text-xs'>
-                          {t('catalog.credentialName')}
-                        </Label>
-                        <Input
-                          placeholder='CRM Integration Key'
-                          value={form.name}
-                          onChange={(e) =>
-                            setForm({ ...form, name: e.target.value })
+                    <CardContent>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          if (
+                            form.name.trim() &&
+                            form.role_code &&
+                            form.scopes.length > 0 &&
+                            !createMut.isPending
+                          ) {
+                            createMut.mutate()
                           }
-                        />
-                      </div>
-                      <div className='grid gap-1'>
-                        <Label className='text-xs'>
-                          {t('simulator.principalKind')}
-                        </Label>
-                        <Select
-                          value={form.kind}
-                          onValueChange={(v) => setForm({ ...form, kind: v })}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value='api_key'>
-                              {t('catalog.keyKind')}
-                            </SelectItem>
-                            <SelectItem value='service'>
-                              {t('catalog.serviceKind')}
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className='grid gap-1'>
-                        <Label className='text-xs'>
-                          {t('simulator.scopeCeiling')}
-                        </Label>
-                        <PermissionMultiSelect
-                          value={form.scopes}
-                          onChange={(scopes) => setForm({ ...form, scopes })}
-                        />
-                      </div>
-                      <div className='grid gap-1'>
-                        <Label className='text-xs'>{t('users.colRoles')}</Label>
-                        <Select
-                          value={form.role_code}
-                          onValueChange={(v) =>
-                            setForm({ ...form, role_code: v })
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {roles
-                              .filter((r) => r.code !== 'super_admin')
-                              .map((r) => (
-                                <SelectItem key={r.id} value={r.code}>
-                                  {r.name} ({r.code})
-                                </SelectItem>
-                              ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <Button
-                        className='w-full'
-                        onClick={() => createMut.mutate()}
-                        disabled={
-                          createMut.isPending ||
-                          !form.name.trim() ||
-                          !form.role_code ||
-                          form.scopes.length === 0
-                        }
+                        }}
+                        className='space-y-3'
                       >
-                        <Plus className='mr-1 h-4 w-4' /> {t('common.create')}
-                      </Button>
+                        <div className='grid gap-1'>
+                          <Label className='text-xs'>
+                            {t('catalog.credentialName')}
+                          </Label>
+                          <Input
+                            placeholder='CRM Integration Key'
+                            value={form.name}
+                            onChange={(e) =>
+                              setForm({ ...form, name: e.target.value })
+                            }
+                          />
+                        </div>
+                        <div className='grid gap-1'>
+                          <Label className='text-xs'>
+                            {t('simulator.principalKind')}
+                          </Label>
+                          <Select
+                            value={form.kind}
+                            onValueChange={(v) => setForm({ ...form, kind: v })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value='api_key'>
+                                {t('catalog.keyKind')}
+                              </SelectItem>
+                              <SelectItem value='service'>
+                                {t('catalog.serviceKind')}
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className='grid gap-1'>
+                          <Label className='text-xs'>
+                            {t('simulator.scopeCeiling')}
+                          </Label>
+                          <PermissionMultiSelect
+                            value={form.scopes}
+                            onChange={(scopes) => setForm({ ...form, scopes })}
+                          />
+                        </div>
+                        <div className='grid gap-1'>
+                          <Label className='text-xs'>
+                            {t('users.colRoles')}
+                          </Label>
+                          <Select
+                            value={form.role_code}
+                            onValueChange={(v) =>
+                              setForm({ ...form, role_code: v })
+                            }
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {roles
+                                .filter((r) => r.code !== 'super_admin')
+                                .map((r) => (
+                                  <SelectItem key={r.id} value={r.code}>
+                                    {r.name} ({r.code})
+                                  </SelectItem>
+                                ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <Button
+                          type='submit'
+                          className='w-full'
+                          loading={createMut.isPending}
+                          disabled={
+                            !form.name.trim() ||
+                            !form.role_code ||
+                            form.scopes.length === 0
+                          }
+                        >
+                          {!createMut.isPending ? (
+                            <Plus className='mr-1 h-4 w-4' />
+                          ) : null}{' '}
+                          {t('common.create')}
+                        </Button>
+                      </form>
                     </CardContent>
                   </Card>
                 )}
@@ -336,7 +388,9 @@ function APIKeysPage() {
             </TabsContent>
           )}
         </Tabs>
-        {!canList && !canIssue && <QueryState isEmpty />}
+        {!canList && !canIssue && (
+          <QueryState isEmpty emptyText={t('access.forbiddenHint')} />
+        )}
 
         <ConfirmDialog
           open={!!revokeTarget}

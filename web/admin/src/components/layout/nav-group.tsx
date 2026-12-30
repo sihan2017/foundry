@@ -36,32 +36,32 @@ import {
 import { useActiveNavUrl } from './use-authorized-nav-groups'
 
 const navSelectionStyles = cn(
-  'enterprise:relative enterprise:data-[active=true]:bg-sidebar-active enterprise:data-[active=true]:font-semibold enterprise:data-[active=true]:text-sidebar-active-foreground',
-  'enterprise:data-[active=true]:before:absolute enterprise:data-[active=true]:before:inset-y-2 enterprise:data-[active=true]:before:inset-s-0 enterprise:data-[active=true]:before:w-[3px] enterprise:data-[active=true]:before:rounded-e-sm enterprise:data-[active=true]:before:bg-sidebar-primary'
+  'relative data-[active=true]:bg-sidebar-active data-[active=true]:font-semibold data-[active=true]:text-sidebar-active-foreground',
+  'data-[active=true]:before:absolute data-[active=true]:before:inset-y-1.5 data-[active=true]:before:inset-s-0 data-[active=true]:before:w-[3px] data-[active=true]:before:rounded-e-sm data-[active=true]:before:bg-sidebar-primary'
 )
-const navButtonStyles = cn(
-  'enterprise:h-9 enterprise:gap-2.5 enterprise:px-2.5',
-  navSelectionStyles
-)
+const navButtonStyles = cn('h-8.5 gap-2.5 px-2.5', navSelectionStyles)
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
   const href = useActiveNavUrl()
+  const collapsed = state === 'collapsed' && !isMobile
   return (
-    <SidebarGroup className='enterprise:px-3 enterprise:py-1.5 enterprise:group-data-[collapsible=icon]:px-0'>
-      {title && (
-        <SidebarGroupLabel className='enterprise:h-6 enterprise:px-2.5 enterprise:font-semibold enterprise:text-sidebar-muted-foreground enterprise:group-data-[collapsible=icon]:-mt-6'>
+    <SidebarGroup
+      className={cn('px-2.5 py-1.5', collapsed && 'items-center px-0 py-0.5')}
+    >
+      {title && !collapsed && (
+        <SidebarGroupLabel className='h-6 px-2.5 text-[11px] font-semibold tracking-wide text-sidebar-muted-foreground'>
           {title}
         </SidebarGroupLabel>
       )}
-      <SidebarMenu className='enterprise:group-data-[collapsible=icon]:items-center'>
+      <SidebarMenu className={cn('gap-0.5', collapsed && 'items-center')}>
         {items.map((item) => {
           const key = `${item.title}-${item.url}`
 
           if (!item.items)
             return <SidebarMenuLink key={key} item={item} href={href} />
 
-          if (state === 'collapsed' && !isMobile)
+          if (collapsed)
             return (
               <SidebarMenuCollapsedDropdown key={key} item={item} href={href} />
             )
@@ -74,7 +74,14 @@ export function NavGroup({ title, items }: NavGroupProps) {
 }
 
 function NavBadge({ children }: { children: ReactNode }) {
-  return <Badge className='rounded-full px-1 py-0 text-xs'>{children}</Badge>
+  return (
+    <Badge
+      variant='secondary'
+      className='ms-auto rounded-full px-1.5 py-0 text-[11px] tabular-nums'
+    >
+      {children}
+    </Badge>
+  )
 }
 
 function NavLinkAnchor({
@@ -82,40 +89,58 @@ function NavLinkAnchor({
   onNavigate,
   className,
   children,
-}: {
+  onClick,
+  ...rest
+}: Omit<React.ComponentPropsWithoutRef<'a'>, 'href'> & {
   item: NavLink
   onNavigate?: () => void
-  className?: string
-  children: ReactNode
 }) {
+  const handleClick: React.MouseEventHandler<HTMLAnchorElement> = (event) => {
+    onClick?.(event)
+    onNavigate?.()
+  }
   if (item.external) {
     return (
-      <a href={String(item.url)} onClick={onNavigate} className={className}>
+      <a
+        {...rest}
+        href={String(item.url)}
+        onClick={handleClick}
+        className={className}
+      >
         {children}
       </a>
     )
   }
   return (
-    <Link to={item.url} onClick={onNavigate} className={className}>
+    <Link
+      {...rest}
+      to={item.url}
+      onClick={handleClick}
+      className={className}
+    >
       {children}
     </Link>
   )
 }
 
 function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
-  const { setOpenMobile } = useSidebar()
+  const { setOpenMobile, state, isMobile } = useSidebar()
+  const collapsed = state === 'collapsed' && !isMobile
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         asChild
         isActive={checkIsActive(href, item)}
         tooltip={item.title}
-        className={navButtonStyles}
+        className={cn(
+          navButtonStyles,
+          collapsed && 'size-9 justify-center gap-0 px-0 [&>svg]:size-[18px]'
+        )}
       >
         <NavLinkAnchor item={item} onNavigate={() => setOpenMobile(false)}>
           {item.icon && <item.icon />}
-          <span>{item.title}</span>
-          {item.badge && <NavBadge>{item.badge}</NavBadge>}
+          {!collapsed && <span>{item.title}</span>}
+          {!collapsed && item.badge && <NavBadge>{item.badge}</NavBadge>}
         </NavLinkAnchor>
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -139,11 +164,7 @@ function SidebarMenuCollapsible({
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
           <SidebarMenuButton tooltip={item.title} className={navButtonStyles}>
-            {item.icon ? (
-              <item.icon />
-            ) : (
-              <Folder className='hidden enterprise:block' />
-            )}
+            {item.icon ? <item.icon /> : <Folder />}
             <span>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
             <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 rtl:rotate-180' />
@@ -156,9 +177,12 @@ function SidebarMenuCollapsible({
                 <SidebarMenuSubButton
                   asChild
                   isActive={checkIsActive(href, subItem)}
-                  className={cn('enterprise:h-8', navSelectionStyles)}
+                  className={cn('h-8', navSelectionStyles)}
                 >
-                  <NavLinkAnchor item={subItem} onNavigate={() => setOpenMobile(false)}>
+                  <NavLinkAnchor
+                    item={subItem}
+                    onNavigate={() => setOpenMobile(false)}
+                  >
                     {subItem.icon && <subItem.icon />}
                     <span>{subItem.title}</span>
                     {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
@@ -187,16 +211,14 @@ function SidebarMenuCollapsedDropdown({
           <SidebarMenuButton
             tooltip={item.title}
             isActive={checkIsActive(href, item)}
-            className={navButtonStyles}
-          >
-            {item.icon ? (
-              <item.icon />
-            ) : (
-              <Folder className='hidden enterprise:block' />
+            className={cn(
+              navButtonStyles,
+              'size-9 justify-center gap-0 px-0 [&>svg]:size-[18px]'
             )}
-            <span className='enterprise:sr-only'>{item.title}</span>
+          >
+            {item.icon ? <item.icon /> : <Folder />}
+            <span className='sr-only'>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
-            <ChevronRight className='ms-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 enterprise:hidden' />
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent side='right' align='start' sideOffset={4}>
@@ -208,7 +230,7 @@ function SidebarMenuCollapsedDropdown({
             <DropdownMenuItem key={`${sub.title}-${sub.url}`} asChild>
               <NavLinkAnchor
                 item={sub}
-                className={`${checkIsActive(href, sub) ? 'bg-secondary' : ''}`}
+                className={checkIsActive(href, sub) ? 'bg-secondary' : ''}
               >
                 {sub.icon && <sub.icon />}
                 <span className='max-w-52 text-wrap'>{sub.title}</span>

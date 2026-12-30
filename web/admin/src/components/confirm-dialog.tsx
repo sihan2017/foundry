@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 import {
   AlertDialog,
@@ -28,6 +29,7 @@ type ConfirmDialogProps = {
 )
 
 export function ConfirmDialog(props: ConfirmDialogProps) {
+  const { t } = useI18n()
   const {
     title,
     desc,
@@ -44,7 +46,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   } = props
   return (
     <AlertDialog {...actions}>
-      <AlertDialogContent className={cn(className && className)}>
+      <AlertDialogContent className={cn('sm:max-w-md', className)}>
         <AlertDialogHeader className='text-start'>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription asChild>
@@ -54,16 +56,17 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isLoading}>
-            {cancelBtnText ?? 'Cancel'}
+            {cancelBtnText ?? t('common.cancel')}
           </AlertDialogCancel>
           <Button
             type={form ? 'submit' : 'button'}
             form={form}
             onClick={handleConfirm}
             variant={destructive ? 'destructive' : 'default'}
-            disabled={disabled || isLoading}
+            disabled={disabled}
+            loading={isLoading}
           >
-            {confirmText ?? 'Continue'}
+            {confirmText ?? t('common.confirm')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

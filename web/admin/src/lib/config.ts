@@ -15,7 +15,7 @@ declare global {
 export function getAppConfig(): AppRuntimeConfig {
   const w = typeof window !== 'undefined' ? window.__APP_CONFIG__ : undefined
   return {
-    title: w?.title || 'Go React Admin',
+    title: w?.title || 'Foundry',
     apiBaseUrl: w?.apiBaseUrl || '',
     oidcIssuer:
       w?.oidcIssuer ||

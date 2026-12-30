@@ -78,6 +78,7 @@ export function OrgDepthChart({ data }: OrgDepthChartProps) {
               position='right'
               fill='var(--muted-foreground)'
               fontSize={11}
+              style={{ fontVariantNumeric: 'tabular-nums' }}
             />
           </Bar>
         </BarChart>

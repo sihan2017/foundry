@@ -23,7 +23,7 @@ Go (Gin) + React (shadcn-admin) 的**模块化单体**后台管理底座：
 
 | 层 | 选型 |
 |---|---|
-| 后端 | Go 1.27、Gin、GORM + pgx/v5、goose 迁移、River（PG 任务队列）、koanf 配置 |
+| 后端 | Go 1.27、Gin、GORM + pgx/v5、goose 迁移、River（PG 任务队列）、koanf 配置、CloudWeGo Eino（Agent ADK） |
 | 数据库 | PostgreSQL（必需）、Redis（可选，distributed 模式或显式开启） |
 | 前端 | React 19、TypeScript、Vite、TanStack Router（文件路由）/ Query、Zustand、Tailwind 4、shadcn/ui（Radix） |
 | 网关 | APISIX 声明式配置（`deploy/apisix/`，distributed 模式） |
@@ -46,10 +46,10 @@ Go (Gin) + React (shadcn-admin) 的**模块化单体**后台管理底座：
 │   ├── migrations/           # goose SQL 迁移（go:embed，启动时自动执行）
 │   ├── pkg/authsdk/          # 对外可复用的验签 + Principal 解析 SDK
 │   └── internal/
-│       ├── bootstrap/        # 依赖装配、驱动选择、路由注册（app.go）
+│       ├── bootstrap/        # 依赖装配、驱动选择、路由注册（app.go）、Agent 工具注册（agent_tools.go）
 │       ├── platform/         # config/db/cache/kvstore/ratelimit/eventbus/locker/scheduler/web(embed)
 │       ├── shared/           # apperr、response、principal、events、uow（共享内核）
-│       └── modules/          # org | authz | iam | orgsync | audit | meta | dsh
+│       └── modules/          # org | authz | iam | orgsync | audit | meta | dsh | agent
 └── web/admin/                # 前端（基于 shadcn-admin 改造）
     └── src/
         ├── routes/_authenticated/   # 业务页面（文件路由）
@@ -70,7 +70,7 @@ Go (Gin) + React (shadcn-admin) 的**模块化单体**后台管理底座：
 interfaces/http  →  application  →  domain  ←  infrastructure
 ```
 
-- **domain**：实体、值对象、领域服务、仓储接口。**禁止 import `gin`、`gorm`、`pgx`**。
+- **domain**：实体、值对象、领域服务、仓储接口。**禁止 import `gin`、`gorm`、`pgx`、`eino`**。
 - **application**：用例编排、事务（`uow.UnitOfWork`）、发布领域事件。
 - **infrastructure**：GORM/pgx 仓储实现、外部 HTTP/OIDC 适配器。
 - **interfaces/http**：Gin 路由、DTO 绑定、权限中间件、统一响应。
@@ -133,8 +133,8 @@ make seed               # 初始化 admin / demo / OIDC 客户端 / 演示 OrgSy
 make seed-scale         # 生成 600 组织（7 层）+ 10000 员工规模数据
 
 # 开发
-make dev-server         # 后端 :8080
-make dev-web            # Vite :5173（代理到 :8080）
+make dev-server         # 后端 :8888
+make dev-web            # Vite :5173（代理到 :8888）
 
 # 构建
 make build-web          # tsc -b && vite build，并拷贝到 server/internal/platform/web/dist
@@ -149,13 +149,14 @@ cd server && go test -count=1 ./...
 
 ```bash
 ./scripts/start.sh
-# 访问 http://localhost:8080 ，默认账号 admin / Admin@123456
+# 访问 http://localhost:8888 ，默认账号 admin / Admin@123456
 ```
 
 ---
 
 ## 6. 前端开发约定
 
+- **设计系统与组件库规范**：视觉 Token 与双域规范以根目录 `DESIGN.md` 为唯一源，组件分层（L1 行为原语 / L2 自有基础控件 / L3 业务模式 / L4 微质感）与「行为 × 外观」双维度契约以 `docs/COMPONENT_SPEC.md` 为唯一源；全局仅维护一套 Enterprise Crisp 主题（Light / Dark），严禁混装外部完整组件库（如 AntD/MUI）或硬编码 hex。
 - **国际化**：所有用户可见文案必须走 `useI18n()` 的 `t('namespace.key')`，并**同时**在 `src/i18n/zh-CN.ts` 与 `src/i18n/en-US.ts` 添加同名 key（默认语言 `zh-CN`）。不允许硬编码中英文。
 - **数据请求**：使用 `@/lib/api-client` 的 `apiGet/apiPost/apiPut/apiDelete` + TanStack Query；不要直接用 `fetch` / 裸 `axios`。
 - **权限控制**：全局能力用 `<Can perm='...'>`，人员操作与字段使用记录的 `capabilities`，统计卡片同时检查组件与接口授权。`/me/permissions` 提供菜单和 `page_access`。前端在 `components/layout/data/sidebar-data.ts` 维护 `route_key` 对应的 URL 和图标。侧栏与快捷搜索共用 `useAuthorizedNavGroups`，菜单设置和角色策略共用发布的菜单树。
@@ -172,7 +173,7 @@ cd server && go test -count=1 ./...
 |---|---|
 | Go 依赖拉取 | 网络受限时可设置 `GOPROXY`（例如 `https://goproxy.cn,direct`）。 |
 | Docker 镜像 | compose 中使用 `public.ecr.aws/docker/library/...` 镜像以避免部分网络环境拉取超时。 |
-| 端口 | 应用默认 `:8080`；PostgreSQL 与 Redis 地址由 `.env` 配置。 |
+| 端口 | 应用默认 `:8888`；PostgreSQL 与 Redis 地址由 `.env` 配置。 |
 | Redis | 仅 distributed 模式（或显式开启 Redis 驱动）需要；`standalone` 默认使用内存/PG 驱动。 |
 | `dump.rdb` | 若在仓库根目录启动 `redis-server` 会生成 `dump.rdb`，**不要提交**。 |
 | 重启服务 | 重新编译后需先停止旧进程再启动，否则端口仍由旧二进制占用。 |

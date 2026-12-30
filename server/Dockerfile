@@ -14,5 +14,5 @@ WORKDIR /app
 COPY --from=builder /out/fde-server /app/fde-server
 COPY --from=builder /out/fde-cli /app/fde-cli
 COPY server/configs/config.yaml /app/configs/config.yaml
-EXPOSE 8080
+EXPOSE 8888
 ENTRYPOINT ["/app/fde-server", "-config", "/app/configs/config.yaml"]

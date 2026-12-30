@@ -54,6 +54,7 @@ function MenuForm({ saved, canEdit }: { saved: MenuConfig; canEdit: boolean }) {
   const menuKey = menuConfigurationQuery.queryKey
   const [draft, setDraft] = useState<MenuConfig | null>(null)
   const [selectedCode, setSelectedCode] = useState('')
+  const [reloading, setReloading] = useState(false)
   const config = draft ?? saved
   const title = (node: MenuConfigNode) => menuTitle(node, locale, t)
   const tree = buildMenuTree(config.nodes)
@@ -130,10 +131,16 @@ function MenuForm({ saved, canEdit }: { saved: MenuConfig; canEdit: boolean }) {
             <Button
               size='sm'
               variant='outline'
+              loading={reloading}
               onClick={async () => {
-                await qc.invalidateQueries({ queryKey: menuKey })
-                setDraft(null)
-                save.reset()
+                setReloading(true)
+                try {
+                  await qc.invalidateQueries({ queryKey: menuKey })
+                  setDraft(null)
+                  save.reset()
+                } finally {
+                  setReloading(false)
+                }
               }}
             >
               {t('access.discardReload')}
@@ -141,12 +148,12 @@ function MenuForm({ saved, canEdit }: { saved: MenuConfig; canEdit: boolean }) {
           </AlertDescription>
         </Alert>
       )}
-      <div className='grid min-w-0 items-start gap-3 md:grid-cols-[minmax(12rem,1fr)_2fr]'>
+      <div className='grid min-w-0 items-start gap-4 md:grid-cols-[minmax(12rem,1fr)_2fr]'>
         <aside
-          className='min-w-0 rounded-lg border p-2'
+          className='min-w-0 rounded-lg border border-border bg-card p-3 shadow-card'
           aria-label={t('access.menuTree')}
         >
-          <div className='max-h-80 overflow-auto md:max-h-[60svh]'>
+          <div className='max-h-80 overflow-auto overscroll-contain md:max-h-[60svh]'>
             <ResourceTree
               nodes={treeItems(tree)}
               selection={{
@@ -157,7 +164,7 @@ function MenuForm({ saved, canEdit }: { saved: MenuConfig; canEdit: boolean }) {
           </div>
         </aside>
         {active && (
-          <div className='min-w-0 space-y-3 rounded-lg border p-3'>
+          <div className='min-w-0 space-y-3 rounded-lg border border-border bg-card p-4 shadow-card'>
             <div className='space-y-1'>
               <h2 className='font-medium break-words'>{title(active)}</h2>
               <p className='text-xs break-all text-muted-foreground'>
@@ -247,6 +254,7 @@ function MenuForm({ saved, canEdit }: { saved: MenuConfig; canEdit: boolean }) {
                 {t('access.sortOrder')}
                 <Input
                   type='number'
+                  className='tabular-nums'
                   value={active.sort_order}
                   onChange={(event) => {
                     const sortOrder = parseInt(event.target.value, 10) || 0
@@ -272,7 +280,7 @@ function MenuForm({ saved, canEdit }: { saved: MenuConfig; canEdit: boolean }) {
               </Label>
             </fieldset>
             <details className='rounded-md border'>
-              <summary className='cursor-pointer p-2 text-sm font-medium'>
+              <summary className='cursor-pointer rounded-md p-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden'>
                 {t('access.menuPreview')}
               </summary>
               <div className='px-2 pb-2'>
@@ -301,7 +309,8 @@ function MenuForm({ saved, canEdit }: { saved: MenuConfig; canEdit: boolean }) {
             {t('common.reset')}
           </Button>
           <Button
-            disabled={!draft || save.isPending || conflict}
+            loading={save.isPending}
+            disabled={!draft || conflict}
             onClick={() => save.mutate()}
           >
             {t('access.publishMenu')}

@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MenuNode } from '@/stores/auth-store'
-import { buildNavGroups, openNavItem } from './use-authorized-nav-groups'
-import { getRouteKey, navigationRoutes } from './data/sidebar-data'
+import {
+  buildNavGroups,
+  firstNavUrl,
+  openNavItem,
+  partitionNavGroupsByDomain,
+} from './use-authorized-nav-groups'
+import {
+  getDomainForUrl,
+  getRouteKey,
+  navigationRoutes,
+} from './data/sidebar-data'
 import type { NavLink } from './types'
 
 function menu(routeKey: string): MenuNode {
@@ -28,10 +37,34 @@ describe('authorized navigation', () => {
     expect(getRouteKey('/models')).toBe('models')
   })
 
+  it('partitions authorized menus cleanly into workspace and platform domains', () => {
+    const groups = buildNavGroups(
+      [menu('dashboard'), menu('dyn_data'), menu('users'), menu('roles')],
+      'zh-CN',
+      (key) => key
+    )
+    const partitioned = partitionNavGroupsByDomain(groups)
+    expect(partitioned.workspace.map((g) => g.items[0]?.url)).toEqual([
+      '/',
+      '/data',
+    ])
+    expect(partitioned.platform.map((g) => g.items[0]?.url)).toEqual([
+      '/users',
+      '/roles',
+    ])
+    expect(firstNavUrl(partitioned.workspace)).toBe('/')
+    expect(firstNavUrl(partitioned.platform)).toBe('/users')
+    expect(getDomainForUrl('/future-business-app')).toBe('workspace')
+  })
+
   it('opens external entries as documents and internal entries through the router', () => {
     const openInternal = vi.fn()
     const openExternal = vi.fn()
-    openNavItem({ title: 'External', url: '/external', external: true }, openInternal, openExternal)
+    openNavItem(
+      { title: 'External', url: '/external', external: true },
+      openInternal,
+      openExternal
+    )
     expect(openExternal).toHaveBeenCalledWith('/external')
     expect(openInternal).not.toHaveBeenCalled()
 
