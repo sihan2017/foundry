@@ -36,6 +36,11 @@ type Config struct {
 	Gateway   GatewayConfig   `koanf:"gateway"`
 	DSH       DSHConfig       `koanf:"dsh"`
 	Agent     AgentConfig     `koanf:"agent"`
+	Meta      MetaConfig      `koanf:"meta"`
+}
+
+type MetaConfig struct {
+	DisableSampleSeed bool `koanf:"disable_sample_seed"`
 }
 
 type ServerConfig struct {
@@ -148,6 +153,7 @@ func Load(path string) (*Config, error) {
 				"api.key", "api_key",
 				"secret.key", "secret_key",
 				"max.steps", "max_steps",
+				"disable.sample.seed", "disable_sample_seed",
 			)
 			return replacer.Replace(k), val
 		},

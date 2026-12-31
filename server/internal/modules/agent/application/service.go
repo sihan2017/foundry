@@ -60,22 +60,22 @@ type ChatResult struct {
 
 // StreamEvent is emitted over SSE during ChatStream and background session streaming.
 type StreamEvent struct {
-	Type          string                  `json:"type"` // session | meta | reasoning | content | plan_update | tool_start | tool_end | pending_action | done | error
-	SessionID     string                  `json:"session_id,omitempty"`
-	MessageID     string                  `json:"message_id,omitempty"`
-	Title         string                  `json:"title,omitempty"`
-	ExecutionMode string                  `json:"execution_mode,omitempty"`
-	Model         string                  `json:"model,omitempty"`
-	FallbackUsed  bool                    `json:"fallback_used,omitempty"`
-	Delta         string                  `json:"delta,omitempty"`
-	ToolName      string                  `json:"tool_name,omitempty"`
-	ToolTitle     string                  `json:"tool_title,omitempty"`
-	ToolCategory  string                  `json:"tool_category,omitempty"`
-	ToolCall      *domain.ToolCallTrace   `json:"tool_call,omitempty"`
-	PendingAction *domain.PendingAction   `json:"pending_action,omitempty"`
-	Plan          []domain.PlanStep       `json:"plan,omitempty"`
-	Result        *ChatResult             `json:"result,omitempty"`
-	Message       string                  `json:"message,omitempty"`
+	Type          string                `json:"type"` // session | meta | reasoning | content | plan_update | tool_start | tool_end | pending_action | done | error
+	SessionID     string                `json:"session_id,omitempty"`
+	MessageID     string                `json:"message_id,omitempty"`
+	Title         string                `json:"title,omitempty"`
+	ExecutionMode string                `json:"execution_mode,omitempty"`
+	Model         string                `json:"model,omitempty"`
+	FallbackUsed  bool                  `json:"fallback_used,omitempty"`
+	Delta         string                `json:"delta,omitempty"`
+	ToolName      string                `json:"tool_name,omitempty"`
+	ToolTitle     string                `json:"tool_title,omitempty"`
+	ToolCategory  string                `json:"tool_category,omitempty"`
+	ToolCall      *domain.ToolCallTrace `json:"tool_call,omitempty"`
+	PendingAction *domain.PendingAction `json:"pending_action,omitempty"`
+	Plan          []domain.PlanStep     `json:"plan,omitempty"`
+	Result        *ChatResult           `json:"result,omitempty"`
+	Message       string                `json:"message,omitempty"`
 }
 
 type ActionResult struct {
@@ -153,6 +153,7 @@ type Service struct {
 	registry     *domain.ToolRegistry
 	repo         domain.ModelProfileRepository
 	toolPolicies domain.ToolPolicyRepository
+	aiConfig     *AIConfigService
 	sessionRepo  domain.SessionRepository
 	invoker      domain.ModelInvoker
 	discoverer   domain.ModelDiscoverer

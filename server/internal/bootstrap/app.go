@@ -298,6 +298,9 @@ func NewAppWithOptions(ctx context.Context, cfgPath string, startScheduler bool,
 	metaMod := meta.NewModule(database.Pool, authzMod.Service, bus)
 	var _ metadomain.SubjectLookup = lookup
 	metaMod.Service.SetLookup(lookup)
+	if cfg.Meta.DisableSampleSeed || opts.DisableSampleSeed {
+		metaMod.Service.SetDisableSampleSeed(true)
+	}
 	if err := metaMod.Service.Bootstrap(ctx, "default"); err != nil {
 		closeStarted()
 		return nil, fmt.Errorf("bootstrap meta: %w", err)

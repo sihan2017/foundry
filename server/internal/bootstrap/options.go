@@ -12,6 +12,7 @@ import (
 // Options configures host-level extension hooks invoked during NewAppWithOptions.
 // External callers use pkg/host rather than importing internal/bootstrap directly.
 type Options struct {
+	DisableSampleSeed     bool
 	Migrations            []migrate.Source
 	WebFS                 fs.FS
 	OnRegisterPermissions func(reg *authzdomain.Registry)

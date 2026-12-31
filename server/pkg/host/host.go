@@ -39,9 +39,10 @@ type Extension struct {
 }
 
 type options struct {
-	extensions     []Extension
-	webFS          fs.FS
-	startScheduler bool
+	extensions        []Extension
+	disableSampleSeed bool
+	webFS             fs.FS
+	startScheduler    bool
 }
 
 // Option customizes host construction.
@@ -51,6 +52,14 @@ type Option func(*options)
 func WithExtension(ext Extension) Option {
 	return func(o *options) {
 		o.extensions = append(o.extensions, ext)
+	}
+}
+
+// WithMetaSampleSeedDisabled disables Meta's built-in sample enterprise model seed
+// for downstream hosts (default false keeps Foundry's sample models).
+func WithMetaSampleSeedDisabled(disabled bool) Option {
+	return func(o *options) {
+		o.disableSampleSeed = disabled
 	}
 }
 
@@ -187,8 +196,9 @@ func New(ctx context.Context, cfgPath string, opts ...Option) (*Host, error) {
 	var initialized []Extension
 
 	bootOpts := bootstrap.Options{
-		Migrations: migSources,
-		WebFS:      o.webFS,
+		DisableSampleSeed: o.disableSampleSeed,
+		Migrations:        migSources,
+		WebFS:             o.webFS,
 		OnRegisterPermissions: func(reg *authzdomain.Registry) {
 			adapter := &permRegistryAdapter{reg: reg}
 			for _, ext := range o.extensions {
@@ -505,8 +515,8 @@ type routeRegistrarAdapter struct {
 	app    *bootstrap.App
 }
 
-func (r *routeRegistrarAdapter) Engine() *gin.Engine            { return r.engine }
-func (r *routeRegistrarAdapter) API() *gin.RouterGroup          { return r.api }
+func (r *routeRegistrarAdapter) Engine() *gin.Engine             { return r.engine }
+func (r *routeRegistrarAdapter) API() *gin.RouterGroup           { return r.api }
 func (r *routeRegistrarAdapter) AuthMiddleware() gin.HandlerFunc { return r.authMW }
 
 func (r *routeRegistrarAdapter) RequirePerm(action, resourceType string) gin.HandlerFunc {

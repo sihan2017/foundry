@@ -59,6 +59,8 @@ func (h *Handler) RegisterRoutes(rg *gin.RouterGroup, authMW gin.HandlerFunc) {
 	// Tool Approval Policies (queries auto-pass, write ops default to human confirmation)
 	g.GET("/tool-policies", authzhttp.RequirePerm(h.authz, "agent:model:read", "agent.model"), h.listToolPolicies)
 	g.PUT("/tool-policies/:tool_name", authzhttp.RequirePerm(h.authz, "agent:model:write", "agent.model"), h.updateToolPolicy)
+
+	h.registerAIConfigRoutes(rg, authMW)
 }
 
 func (h *Handler) status(c *gin.Context) {

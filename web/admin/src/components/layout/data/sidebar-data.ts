@@ -1,4 +1,6 @@
 import {
+  BookOpen,
+  Bot,
   Boxes,
   Clock,
   FlaskConical,
@@ -7,6 +9,7 @@ import {
   LayoutDashboard,
   Link2,
   Network,
+  PlugZap,
   RefreshCw,
   ScrollText,
   Settings,
@@ -147,6 +150,33 @@ export const navigationRoutes = new Map<string, NavigationRoute>([
     },
   ],
   [
+    'ai_agents',
+    {
+      url: '/ai/agents',
+      titleKey: 'nav.aiAgents',
+      icon: Bot,
+      domain: 'platform',
+    },
+  ],
+  [
+    'ai_skills',
+    {
+      url: '/ai/skills',
+      titleKey: 'nav.aiSkills',
+      icon: BookOpen,
+      domain: 'platform',
+    },
+  ],
+  [
+    'ai_mcp',
+    {
+      url: '/ai/mcp',
+      titleKey: 'nav.aiMcp',
+      icon: PlugZap,
+      domain: 'platform',
+    },
+  ],
+  [
     'settings',
     {
       url: '/settings',
@@ -164,6 +194,7 @@ const groupTitles = new Map([
   ['menu:iam', 'access.identity'],
   ['menu:meta', 'nav.metaGroup'],
   ['menu:system', 'nav.systemGroup'],
+  ['menu:ai_config', 'nav.aiConfig'],
 ])
 
 export function registerNavigationRoutes(

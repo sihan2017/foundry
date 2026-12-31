@@ -16,10 +16,11 @@ import (
 )
 
 type MetaService struct {
-	repo   domain.DynamicRepository
-	authz  *authzapp.AuthzService
-	lookup domain.SubjectLookup
-	bus    events.Bus
+	repo              domain.DynamicRepository
+	authz             *authzapp.AuthzService
+	lookup            domain.SubjectLookup
+	disableSampleSeed bool
+	bus               events.Bus
 
 	mu      sync.RWMutex
 	hooks   map[string][]domain.ModelHook
@@ -62,8 +63,13 @@ func (s *MetaService) matchingHooks(modelName string) []domain.ModelHook {
 	return out
 }
 
+// SetDisableSampleSeed lets downstream hosts opt out of sample enterprise model seeding.
+func (s *MetaService) SetDisableSampleSeed(disable bool) {
+	s.disableSampleSeed = disable
+}
+
 // Bootstrap ensures dynamic model tables, registers permissions for published models,
-// and seeds sample enterprise models on first startup.
+// and seeds sample enterprise models on first startup (unless disabled by host).
 func (s *MetaService) Bootstrap(ctx context.Context, tenantID string) error {
 	if tenantID == "" {
 		tenantID = "default"
@@ -72,7 +78,7 @@ func (s *MetaService) Bootstrap(ctx context.Context, tenantID string) error {
 	if err != nil {
 		return err
 	}
-	if len(models) == 0 {
+	if len(models) == 0 && !s.disableSampleSeed {
 		if err := s.seedEnterpriseModels(ctx, tenantID); err != nil {
 			return err
 		}

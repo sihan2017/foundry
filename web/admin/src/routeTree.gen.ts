@@ -36,6 +36,9 @@ import { Route as AuthenticatedSettingsIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedSettingsAppearanceRouteImport } from './routes/_authenticated/settings/appearance'
 import { Route as AuthenticatedSettingsAccountRouteImport } from './routes/_authenticated/settings/account'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedAiSkillsRouteImport } from './routes/_authenticated/ai/skills'
+import { Route as AuthenticatedAiMcpRouteImport } from './routes/_authenticated/ai/mcp'
+import { Route as AuthenticatedAiAgentsRouteImport } from './routes/_authenticated/ai/agents'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -176,6 +179,21 @@ const AuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAiSkillsRoute = AuthenticatedAiSkillsRouteImport.update({
+  id: '/ai/skills',
+  path: '/ai/skills',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAiMcpRoute = AuthenticatedAiMcpRouteImport.update({
+  id: '/ai/mcp',
+  path: '/ai/mcp',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAiAgentsRoute = AuthenticatedAiAgentsRouteImport.update({
+  id: '/ai/agents',
+  path: '/ai/agents',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -199,6 +217,9 @@ export interface FileRoutesByFullPath {
   '/sso': typeof AuthenticatedSsoRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/sso-callback': typeof AuthSsoCallbackRoute
+  '/ai/agents': typeof AuthenticatedAiAgentsRoute
+  '/ai/mcp': typeof AuthenticatedAiMcpRoute
+  '/ai/skills': typeof AuthenticatedAiSkillsRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -226,6 +247,9 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/sso-callback': typeof AuthSsoCallbackRoute
   '/': typeof AuthenticatedIndexRoute
+  '/ai/agents': typeof AuthenticatedAiAgentsRoute
+  '/ai/mcp': typeof AuthenticatedAiMcpRoute
+  '/ai/skills': typeof AuthenticatedAiSkillsRoute
   '/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -256,6 +280,9 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/sso-callback': typeof AuthSsoCallbackRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/ai/agents': typeof AuthenticatedAiAgentsRoute
+  '/_authenticated/ai/mcp': typeof AuthenticatedAiMcpRoute
+  '/_authenticated/ai/skills': typeof AuthenticatedAiSkillsRoute
   '/_authenticated/errors/$error': typeof AuthenticatedErrorsErrorRoute
   '/_authenticated/settings/account': typeof AuthenticatedSettingsAccountRoute
   '/_authenticated/settings/appearance': typeof AuthenticatedSettingsAppearanceRoute
@@ -286,6 +313,9 @@ export interface FileRouteTypes {
     | '/sso'
     | '/auth/callback'
     | '/auth/sso-callback'
+    | '/ai/agents'
+    | '/ai/mcp'
+    | '/ai/skills'
     | '/errors/$error'
     | '/settings/account'
     | '/settings/appearance'
@@ -313,6 +343,9 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/sso-callback'
     | '/'
+    | '/ai/agents'
+    | '/ai/mcp'
+    | '/ai/skills'
     | '/errors/$error'
     | '/settings/account'
     | '/settings/appearance'
@@ -342,6 +375,9 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/sso-callback'
     | '/_authenticated/'
+    | '/_authenticated/ai/agents'
+    | '/_authenticated/ai/mcp'
+    | '/_authenticated/ai/skills'
     | '/_authenticated/errors/$error'
     | '/_authenticated/settings/account'
     | '/_authenticated/settings/appearance'
@@ -552,6 +588,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/ai/skills': {
+      id: '/_authenticated/ai/skills'
+      path: '/ai/skills'
+      fullPath: '/ai/skills'
+      preLoaderRoute: typeof AuthenticatedAiSkillsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ai/mcp': {
+      id: '/_authenticated/ai/mcp'
+      path: '/ai/mcp'
+      fullPath: '/ai/mcp'
+      preLoaderRoute: typeof AuthenticatedAiMcpRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ai/agents': {
+      id: '/_authenticated/ai/agents'
+      path: '/ai/agents'
+      fullPath: '/ai/agents'
+      preLoaderRoute: typeof AuthenticatedAiAgentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -587,6 +644,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSimulatorRoute: typeof AuthenticatedSimulatorRoute
   AuthenticatedSsoRoute: typeof AuthenticatedSsoRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedAiAgentsRoute: typeof AuthenticatedAiAgentsRoute
+  AuthenticatedAiMcpRoute: typeof AuthenticatedAiMcpRoute
+  AuthenticatedAiSkillsRoute: typeof AuthenticatedAiSkillsRoute
   AuthenticatedErrorsErrorRoute: typeof AuthenticatedErrorsErrorRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
 }
@@ -605,6 +665,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSimulatorRoute: AuthenticatedSimulatorRoute,
   AuthenticatedSsoRoute: AuthenticatedSsoRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedAiAgentsRoute: AuthenticatedAiAgentsRoute,
+  AuthenticatedAiMcpRoute: AuthenticatedAiMcpRoute,
+  AuthenticatedAiSkillsRoute: AuthenticatedAiSkillsRoute,
   AuthenticatedErrorsErrorRoute: AuthenticatedErrorsErrorRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
 }
